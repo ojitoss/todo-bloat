@@ -20,7 +20,7 @@
 ## 4. Verification
 
 - [x] 4.1 Run `npm run lint`, `npm run test`, and `npm run build` and verify all pass.
-- [ ] 4.2 Manually smoke-test add/edit validation, bulk actions, undo/redo across all mutations, keyboard/native-undo guard behavior, and reload persistence (history reset, todos preserved).
+- [x] 4.2 Manually smoke-test add/edit validation, bulk actions, undo/redo across all mutations, keyboard/native-undo guard behavior, and reload persistence (history reset, todos preserved).
 
 ## Workflow follow-up
 

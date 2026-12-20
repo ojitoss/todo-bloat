@@ -101,26 +101,28 @@ function App() {
       <section className="panel">
         <div className="toolbar" aria-label="Todo actions">
           <div className="toolbar-group">
-            <button className="btn btn-tool" type="button" onClick={() => runMutation(undo)} disabled={!canUndo} title="Undo (Ctrl+Z)">
+            <button className="btn btn-tool btn-tool-muted" type="button" onClick={() => runMutation(undo)} disabled={!canUndo} title="Undo (Ctrl+Z)">
               Undo
             </button>
-            <button className="btn btn-tool" type="button" onClick={() => runMutation(redo)} disabled={!canRedo} title="Redo (Ctrl+Y)">
+            <button className="btn btn-tool btn-tool-muted" type="button" onClick={() => runMutation(redo)} disabled={!canRedo} title="Redo (Ctrl+Y)">
               Redo
             </button>
           </div>
-          <div className="toolbar-group">
-            <button className="btn btn-tool" type="button" onClick={() => runMutation(clearCompleted)} disabled={completedCount === 0} title="Clear completed tasks">
+          <div className="toolbar-group toolbar-group-actions">
+            <button className="btn btn-tool btn-tool-success" type="button" onClick={() => runMutation(clearCompleted)} disabled={completedCount === 0} title="Clear completed tasks">
               Clear completed
             </button>
-            <button className="btn btn-tool" type="button" onClick={() => runMutation(clearAll)} disabled={todos.length === 0} title="Clear all tasks">
+            <button className="btn btn-tool btn-tool-danger" type="button" onClick={() => runMutation(clearAll)} disabled={todos.length === 0} title="Clear all tasks">
               Clear all
             </button>
           </div>
         </div>
 
-        <div className="error-slot" aria-live="polite">
-          {error ? <p id="todo-error" className="error-text" role="status">{error}</p> : null}
-        </div>
+        {error ? (
+          <div className="error-slot" aria-live="polite">
+            <p id="todo-error" className="error-text" role="status">{error}</p>
+          </div>
+        ) : null}
 
         <TodoForm
           onAdd={handleAdd}
