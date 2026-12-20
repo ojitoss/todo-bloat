@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Create a todo item
-The system SHALL allow a user to create a todo item with a non-empty title. The system MUST trim leading and trailing whitespace from the title before saving. The system MUST reject creation when the trimmed title is empty. When creation is rejected, the system MUST keep the entered draft title and MUST show visible validation feedback in a reserved error area that does not shift surrounding layout. The system MUST clear that validation feedback when the user changes the draft or when a todo mutation or undo/redo succeeds.
+The system SHALL allow a user to create a todo item with a non-empty title. The system MUST trim leading and trailing whitespace from the title before saving. The system MUST reject creation when the trimmed title is empty. When creation is rejected, the system MUST keep the entered draft title and MUST show visible validation feedback. The system MUST clear that validation feedback when the user changes the draft or when a todo mutation or undo/redo succeeds.
 
 #### Scenario: Create a todo with a valid title
 - **WHEN** the user submits a new todo title that contains non-empty text
@@ -11,10 +11,10 @@ The system SHALL allow a user to create a todo item with a non-empty title. The 
 
 #### Scenario: Reject an empty title
 - **WHEN** the user submits a new todo title that is empty or contains only whitespace
-- **THEN** the system does not create a todo item, keeps the entered draft title, and shows visible validation feedback without shifting surrounding layout
+- **THEN** the system does not create a todo item, keeps the entered draft title, and shows visible validation feedback
 
 ### Requirement: Update a todo item title
-The system SHALL allow a user to edit the title of an existing todo item. The system MUST trim leading and trailing whitespace from the updated title. The system MUST reject the update when the trimmed title is empty and MUST keep the previous saved title. When an edit is rejected, the system MUST keep the item in edit mode with the draft preserved and MUST show visible validation feedback in a reserved error area that does not shift surrounding layout. The system MUST clear that validation feedback when the user changes the draft or when a todo mutation or undo/redo succeeds.
+The system SHALL allow a user to edit the title of an existing todo item. The system MUST trim leading and trailing whitespace from the updated title. The system MUST reject the update when the trimmed title is empty and MUST keep the previous saved title. When an edit is rejected, the system MUST keep the item in edit mode with the draft preserved and MUST show visible validation feedback. The system MUST clear that validation feedback when the user changes the draft or when a todo mutation or undo/redo succeeds.
 
 #### Scenario: Edit a todo title successfully
 - **WHEN** the user saves a new non-empty title for an existing todo item
@@ -22,7 +22,7 @@ The system SHALL allow a user to edit the title of an existing todo item. The sy
 
 #### Scenario: Reject an empty edited title
 - **WHEN** the user saves an edited title that is empty or contains only whitespace
-- **THEN** the system keeps the todo item's previous saved title unchanged, keeps the item in edit mode with the draft preserved, and shows visible validation feedback without shifting surrounding layout
+- **THEN** the system keeps the todo item's previous saved title unchanged, keeps the item in edit mode with the draft preserved, and shows visible validation feedback
 
 ### Requirement: Persist todos across sessions
 The system SHALL persist todo items locally so they remain available after the user closes and reopens the app in the same browser. The system MUST persist the current todo items and their completion states. The system MUST NOT require undo/redo history to persist across reloads.
@@ -66,3 +66,4 @@ The system SHALL allow a user to undo and redo todo mutations, including create,
 #### Scenario: Unavailable undo or redo
 - **WHEN** there is no todo mutation to undo or redo
 - **THEN** the system shows the corresponding control as inactive and does not change the todo list
+
