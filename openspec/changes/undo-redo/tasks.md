@@ -2,9 +2,9 @@
 
 ## 1. Transaction history foundation
 
-- [ ] 1.1 Add `vitest` dev dependency and `test` script (`vitest run`) in `package.json`, and verify `npm install`/lockfile update completes.
-- [ ] 1.2 Create `src/utils/history.ts` with pure todo transaction types and `apply`/inverse helpers for add, remove, edit, toggle, clear-all, and clear-completed (index-preserving restores), and verify TypeScript compiles.
-- [ ] 1.3 Add `test/history.test.ts` covering undo/redo for each transaction, remove/clear order restoration, redo-cleared-on-new-action behavior, and no-op cases, and verify `npm run test` passes.
+- [x] 1.1 Add `vitest` dev dependency and `test` script (`vitest run`) in `package.json`, and verify `npm install`/lockfile update completes.
+- [x] 1.2 Create `src/utils/history.ts` with pure todo transaction types and `apply`/inverse helpers for add, remove, edit, toggle, clear-all, and clear-completed (index-preserving restores), and verify TypeScript compiles.
+- [x] 1.3 Add `test/history.test.ts` covering undo/redo for each transaction, remove/clear order restoration, redo-cleared-on-new-action behavior, and no-op cases, and verify `npm run test` passes.
 
 ## 2. Todo state and undo/redo behavior
 
@@ -26,4 +26,8 @@
 
 - After implementation and verification, sync delta specs if needed and archive the `undo-redo` change per OpenSpec workflow.
 - Create required OpenSpec git commits per `AGENTS.md` (commit only, never push).
+
+
+
+
 
