@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import type { Todo } from '../types';
 
 type Props = {
@@ -6,17 +6,16 @@ type Props = {
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   onUpdate: (id: string, title: string) => boolean;
+  onEditDraftChange: () => void;
+  hasEditError: boolean;
 };
 
-export function TodoItem({ todo, onToggle, onDelete, onUpdate }: Props) {
+export function TodoItem({ todo, onToggle, onDelete, onUpdate, onEditDraftChange, hasEditError }: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(todo.title);
 
   const save = () => {
     if (onUpdate(todo.id, draft)) {
-      setEditing(false);
-    } else {
-      setDraft(todo.title);
       setEditing(false);
     }
   };
@@ -24,6 +23,7 @@ export function TodoItem({ todo, onToggle, onDelete, onUpdate }: Props) {
   const cancel = () => {
     setDraft(todo.title);
     setEditing(false);
+    onEditDraftChange();
   };
 
   return (
@@ -40,14 +40,19 @@ export function TodoItem({ todo, onToggle, onDelete, onUpdate }: Props) {
 
       {editing ? (
         <input
-          className="input input-inline"
+          className={`input input-inline ${hasEditError ? 'input-error' : ''}`}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            onEditDraftChange();
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') save();
             if (e.key === 'Escape') cancel();
           }}
           aria-label="Edit todo title"
+          aria-invalid={hasEditError || undefined}
+          aria-describedby={hasEditError ? 'todo-error' : undefined}
           autoFocus
         />
       ) : (

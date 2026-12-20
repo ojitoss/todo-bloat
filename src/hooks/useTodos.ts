@@ -1,5 +1,17 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import type { Todo } from '../types';
+import {
+  commit,
+  createAddTx,
+  createClearAllTx,
+  createClearCompletedTx,
+  createEditTx,
+  createRemoveTx,
+  createToggleTx,
+  redo as redoState,
+  undo as undoState,
+  type HistoryState,
+} from '../utils/history';
 
 const STORAGE_KEY = 'todos';
 
@@ -31,40 +43,97 @@ function makeId() {
 }
 
 export function useTodos() {
-  const [todos, setTodos] = useState<Todo[]>(loadTodos);
+  const [state, setState] = useState<HistoryState>(() => ({
+    past: [],
+    present: loadTodos(),
+    future: [],
+  }));
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
-  }, [todos]);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.present));
+  }, [state.present]);
 
   const addTodo = (title: string) => {
     const trimmed = title.trim();
     if (!trimmed) return false;
-    setTodos((prev) => [
-      { id: makeId(), title: trimmed, completed: false, createdAt: Date.now() },
-      ...prev,
-    ]);
+    const todo: Todo = { id: makeId(), title: trimmed, completed: false, createdAt: Date.now() };
+    setState((prev) => {
+      const res = createAddTx(prev.present, todo);
+      return commit(prev, res.next, res.tx);
+    });
     return true;
   };
 
   const updateTodo = (id: string, title: string) => {
     const trimmed = title.trim();
     if (!trimmed) return false;
-    setTodos((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, title: trimmed } : t)),
-    );
+    const current = state.present.find((t) => t.id === id);
+    if (!current) return false;
+    if (current.title === trimmed) return true;
+    setState((prev) => {
+      const nextRes = createEditTx(prev.present, id, trimmed);
+      return commit(prev, nextRes.next, nextRes.tx);
+    });
     return true;
   };
 
   const toggleTodo = (id: string) => {
-    setTodos((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)),
-    );
+    setState((prev) => {
+      const res = createToggleTx(prev.present, id);
+      return commit(prev, res.next, res.tx);
+    });
   };
 
   const deleteTodo = (id: string) => {
-    setTodos((prev) => prev.filter((t) => t.id !== id));
+    setState((prev) => {
+      const res = createRemoveTx(prev.present, id);
+      return commit(prev, res.next, res.tx);
+    });
   };
 
-  return { todos, addTodo, updateTodo, toggleTodo, deleteTodo };
+  const clearCompleted = () => {
+    const res = createClearCompletedTx(state.present);
+    if (!res.tx) return false;
+    setState((prev) => {
+      const nextRes = createClearCompletedTx(prev.present);
+      return commit(prev, nextRes.next, nextRes.tx);
+    });
+    return true;
+  };
+
+  const clearAll = () => {
+    const res = createClearAllTx(state.present);
+    if (!res.tx) return false;
+    setState((prev) => {
+      const nextRes = createClearAllTx(prev.present);
+      return commit(prev, nextRes.next, nextRes.tx);
+    });
+    return true;
+  };
+
+  const undo = () => {
+    if (state.past.length === 0) return false;
+    setState((prev) => undoState(prev));
+    return true;
+  };
+
+  const redo = () => {
+    if (state.future.length === 0) return false;
+    setState((prev) => redoState(prev));
+    return true;
+  };
+
+  return {
+    todos: state.present,
+    addTodo,
+    updateTodo,
+    toggleTodo,
+    deleteTodo,
+    clearCompleted,
+    clearAll,
+    undo,
+    redo,
+    canUndo: state.past.length > 0,
+    canRedo: state.future.length > 0,
+  };
 }

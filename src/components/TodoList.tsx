@@ -1,4 +1,4 @@
-import type { Todo } from '../types';
+﻿import type { Todo } from '../types';
 import { TodoItem } from './TodoItem';
 
 type Props = {
@@ -6,9 +6,11 @@ type Props = {
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
   onUpdate: (id: string, title: string) => boolean;
+  onEditDraftChange: () => void;
+  hasEditError: boolean;
 };
 
-export function TodoList({ todos, onToggle, onDelete, onUpdate }: Props) {
+export function TodoList({ todos, onToggle, onDelete, onUpdate, onEditDraftChange, hasEditError }: Props) {
   if (todos.length === 0) {
     return <p className="empty">No todos yet. Add one above.</p>;
   }
@@ -22,6 +24,8 @@ export function TodoList({ todos, onToggle, onDelete, onUpdate }: Props) {
           onToggle={onToggle}
           onDelete={onDelete}
           onUpdate={onUpdate}
+          onEditDraftChange={onEditDraftChange}
+          hasEditError={hasEditError}
         />
       ))}
     </ul>
