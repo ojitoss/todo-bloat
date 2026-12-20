@@ -1,32 +1,11 @@
-# React + TypeScript + Vite
+# Todo Bloat
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+That is not a "serious" project itself, it's just a basic todo list but the main reason I'm making that
+it's because, although I have many years of experience coding by hand (around 6), I was never use an AI Agents
+although I was use (and still using) AI for documentation, suggets and some parts of my code.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Also the reason because that have the name of "Todo Bloat" it's because it is designed to have so many 
+"Bloat" because I am not plan that as a serious app, it's just to test and get used to use AI Agents and
+also SDD guides (in this case OpenSpec standar) so the "Bloat" it's just for see how the AI can be 
+adapdative adding new features, also of the SDD part, this "Bloat" serve because the AI probablly doesn't
+know how connect all of thoses naturaly in the app, and that's my job.
