@@ -1,35 +1,7 @@
 ﻿import { useEffect, useState } from 'react';
 import type { Todo } from '../types';
 import { commit, CREATE, MOVES, step, type Dir, type HistoryState } from '../utils/history';
-
-const STORAGE_KEY = 'todos';
-
-function loadTodos(): Todo[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (t): t is Todo =>
-        t &&
-        typeof t === 'object' &&
-        typeof t.id === 'string' &&
-        typeof t.title === 'string' &&
-        typeof t.completed === 'boolean' &&
-        typeof t.createdAt === 'number',
-    );
-  } catch {
-    return [];
-  }
-}
-
-function makeId() {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID();
-  }
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
+import { loadTodos, makeId, saveTodos } from '../utils/todos';
 
 export function useTodos() {
   const [state, setState] = useState<HistoryState>(() => ({
@@ -39,7 +11,7 @@ export function useTodos() {
   }));
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.present));
+    saveTodos(state.present);
   }, [state.present]);
 
   const addTodo = (title: string) => {

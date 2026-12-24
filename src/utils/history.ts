@@ -1,4 +1,5 @@
 ﻿import type { Todo } from '../types';
+import { insertAt, removeById } from './todos';
 
 // Types & constants
 export type Dir = 'undo' | 'redo';
@@ -20,18 +21,6 @@ export type TxInput =
   | { type: 'clear-completed'; todos: Todo[] };
 export type HistoryState = { history: Tx[]; index: number; present: Todo[] };
 export const HISTORY_CAP = 100;
-
-// List helpers
-function insertAt(items: Todo[], index: number, todo: Todo): Todo[] {
-  const clamped = Math.max(0, Math.min(index, items.length));
-  return [...items.slice(0, clamped), todo, ...items.slice(clamped)];
-}
-
-function removeById(items: Todo[], id: string): { next: Todo[]; removed: Todo | null; index: number } {
-  const index = items.findIndex((t) => t.id === id);
-  if (index < 0) return { next: items, removed: null, index: -1 };
-  return { next: [...items.slice(0, index), ...items.slice(index + 1)], removed: items[index], index };
-}
 
 // Dispatch tables: CREATE / APPLY / MOVES
 type CreateHandler<K extends TxType> = (input: Omit<Extract<TxInput, { type: K }>, 'type'>) => { next: Todo[]; tx: Tx | null };

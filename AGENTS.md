@@ -9,9 +9,9 @@
 
 ## Project layout
 - Single-package Vite + React + TypeScript app (no workspaces). Entry: `src/main.tsx` -> `src/App.tsx`.
-- Todo state/behavior: `src/hooks/useTodos.ts` (CRUD, bulk clear, undo/redo, localStorage). Pure history/transaction logic: `src/utils/history.ts` (covered by `test/history.test.ts`). UI: `src/components/` (`TodoForm`, `TodoList`, `TodoItem`). Shared type: `src/types.ts`.
+- Todo state/behavior: `src/hooks/useTodos.ts` (CRUD, bulk clear, undo/redo). Pure history/transaction logic: `src/utils/history.ts` (covered by `test/history.test.ts`). List/storage/id helpers: `src/utils/todos.ts`. UI: `src/components/` (`TodoForm`, `TodoList`, `TodoItem`). Shared type: `src/types.ts`.
 - History uses a cursor model: `HistoryState = { history: Tx[]; index: number; present: Todo[] }` (`index` starts `-1`), with `CREATE`/`APPLY`/`MOVES` tables keyed by `TxType`/`Dir` (`Dir = 'undo'|'redo'`), `MOVES[dir].can` guards, and `step(state, dir)` for undo/redo.
-- `localStorage` key `todos` stores current todos only (undo/redo history is in-memory). `useTodos` validates/sanitizes loaded data on read; keep this when changing storage/model code.
+- `localStorage` key `todos` stores current todos only (undo/redo history is in-memory). `loadTodos` in `src/utils/todos.ts` validates/sanitizes loaded data on read; keep this when changing storage/model code.
 
 ## Code style
 - Prefer direct table/object calls (`CREATE.add(...)`, `APPLY[dir][tx.type]`) over thin wrapper helpers so logic stays inferable.
