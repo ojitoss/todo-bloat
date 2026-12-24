@@ -12,6 +12,8 @@ import {
   createToggleTx,
   redo,
   undo,
+  cursor,
+  type CursorState,
   type HistoryState,
 } from '../src/utils/history';
 
@@ -103,5 +105,94 @@ describe('history transactions', () => {
     expect(tx).not.toBeNull();
     const next = applyTx(present, tx!);
     expect(applyInverseTx(next, tx!)).toEqual(present);
+  });
+});
+
+describe('cursor history', () => {
+  const cursorState = (present: Todo[]): CursorState => ({ history: [], index: -1, present });
+
+  it('add undo/redo', () => {
+    const s0 = cursorState([t('2', 'old')]);
+    const { next, tx } = cursor.createTx({ type: 'add', todos: s0.present, todo: t('1', 'new') });
+    const s1 = cursor.commit(s0, next, tx);
+    expect(s1.present.map((x) => x.id)).toEqual(['1', '2']);
+    expect(s1.index).toBe(0);
+    expect(cursor.MOVES.redo.can(s1)).toBe(false);
+    const s2 = cursor.step(s1, 'undo');
+    expect(s2.present.map((x) => x.id)).toEqual(['2']);
+    expect(s2.index).toBe(-1);
+    expect(cursor.MOVES.undo.can(s2)).toBe(false);
+    expect(cursor.MOVES.redo.can(s2)).toBe(true);
+    expect(cursor.step(s2, 'redo').present.map((x) => x.id)).toEqual(['1', '2']);
+  });
+
+  it('remove undo restores original index', () => {
+    const s0 = cursorState([t('1', 'a'), t('2', 'b'), t('3', 'c')]);
+    const { next, tx } = cursor.createTx({ type: 'remove', todos: s0.present, id: '2' });
+    const s1 = cursor.commit(s0, next, tx);
+    expect(s1.present.map((x) => x.id)).toEqual(['1', '3']);
+    expect(cursor.step(s1, 'undo').present.map((x) => x.id)).toEqual(['1', '2', '3']);
+  });
+
+  it('edit undo/redo', () => {
+    const s0 = cursorState([t('1', 'before')]);
+    const { next, tx } = cursor.createTx({ type: 'edit', todos: s0.present, id: '1', title: 'after' });
+    const s1 = cursor.commit(s0, next, tx);
+    expect(s1.present[0].title).toBe('after');
+    expect(cursor.step(s1, 'undo').present[0].title).toBe('before');
+    expect(cursor.step(cursor.step(s1, 'undo'), 'redo').present[0].title).toBe('after');
+  });
+
+  it('toggle undo/redo', () => {
+    const s0 = cursorState([t('1', 'a', false)]);
+    const { next, tx } = cursor.createTx({ type: 'toggle', todos: s0.present, id: '1' });
+    const s1 = cursor.commit(s0, next, tx);
+    expect(s1.present[0].completed).toBe(true);
+    expect(cursor.step(s1, 'undo').present[0].completed).toBe(false);
+  });
+
+  it('clear-all undo restores all items in order', () => {
+    const s0 = cursorState([t('1', 'a'), t('2', 'b'), t('3', 'c', true)]);
+    const { next, tx } = cursor.createTx({ type: 'clear-all', todos: s0.present });
+    const s1 = cursor.commit(s0, next, tx);
+    expect(s1.present).toEqual([]);
+    expect(cursor.step(s1, 'undo').present).toEqual(s0.present);
+  });
+
+  it('clear-completed undo restores original positions', () => {
+    const s0 = cursorState([t('1', 'a', false), t('2', 'b', true), t('3', 'c', false), t('4', 'd', true)]);
+    const { next, tx } = cursor.createTx({ type: 'clear-completed', todos: s0.present });
+    const s1 = cursor.commit(s0, next, tx);
+    expect(s1.present.map((x) => x.id)).toEqual(['1', '3']);
+    expect(cursor.step(s1, 'undo').present.map((x) => x.id)).toEqual(['1', '2', '3', '4']);
+    expect(cursor.step(cursor.step(s1, 'undo'), 'redo').present.map((x) => x.id)).toEqual(['1', '3']);
+  });
+
+  it('new action clears redo history', () => {
+    const s0 = cursorState([t('1', 'a')]);
+    const a = cursor.createTx({ type: 'add', todos: s0.present, todo: t('2', 'b') });
+    const s1 = cursor.commit(s0, a.next, a.tx);
+    const s2 = cursor.step(s1, 'undo');
+    expect(cursor.MOVES.redo.can(s2)).toBe(true);
+    const b = cursor.createTx({ type: 'add', todos: s2.present, todo: t('3', 'c') });
+    const s3 = cursor.commit(s2, b.next, b.tx);
+    expect(cursor.MOVES.redo.can(s3)).toBe(false);
+    expect(s3.present.map((x) => x.id)).toEqual(['3', '1']);
+  });
+
+  it('no-op transactions do not commit', () => {
+    const s0 = cursorState([t('1', 'same')]);
+    expect(cursor.commit(s0, s0.present, cursor.createTx({ type: 'edit', todos: s0.present, id: '1', title: 'same' }).tx)).toBe(s0);
+    expect(cursor.commit(s0, s0.present, cursor.createTx({ type: 'remove', todos: s0.present, id: 'missing' }).tx)).toBe(s0);
+    expect(cursor.commit(s0, s0.present, cursor.createTx({ type: 'clear-completed', todos: s0.present }).tx)).toBe(s0);
+    expect(cursor.commit(cursorState([]), [], cursor.createTx({ type: 'clear-all', todos: [] }).tx)).toEqual(cursorState([]));
+  });
+
+  it('apply is symmetric for clear-completed', () => {
+    const present = [t('1', 'a', false), t('2', 'b', true), t('3', 'c', false)];
+    const { tx } = cursor.createTx({ type: 'clear-completed', todos: present });
+    expect(tx).not.toBeNull();
+    const next = cursor.apply(present, tx!, 'redo');
+    expect(cursor.apply(next, tx!, 'undo')).toEqual(present);
   });
 });
