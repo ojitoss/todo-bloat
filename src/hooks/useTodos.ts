@@ -1,17 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
 import type { Todo } from '../types';
-import {
-  commit,
-  createAddTx,
-  createClearAllTx,
-  createClearCompletedTx,
-  createEditTx,
-  createRemoveTx,
-  createToggleTx,
-  redo as redoState,
-  undo as undoState,
-  type HistoryState,
-} from '../utils/history';
+import { cursor, type CursorState, type Dir } from '../utils/history';
 
 const STORAGE_KEY = 'todos';
 
@@ -43,10 +32,10 @@ function makeId() {
 }
 
 export function useTodos() {
-  const [state, setState] = useState<HistoryState>(() => ({
-    past: [],
+  const [state, setState] = useState<CursorState>(() => ({
+    history: [],
+    index: -1,
     present: loadTodos(),
-    future: [],
   }));
 
   useEffect(() => {
@@ -58,8 +47,8 @@ export function useTodos() {
     if (!trimmed) return false;
     const todo: Todo = { id: makeId(), title: trimmed, completed: false, createdAt: Date.now() };
     setState((prev) => {
-      const res = createAddTx(prev.present, todo);
-      return commit(prev, res.next, res.tx);
+      const res = cursor.createTx({ type: 'add', todos: prev.present, todo });
+      return cursor.commit(prev, res.next, res.tx);
     });
     return true;
   };
@@ -71,57 +60,52 @@ export function useTodos() {
     if (!current) return false;
     if (current.title === trimmed) return true;
     setState((prev) => {
-      const nextRes = createEditTx(prev.present, id, trimmed);
-      return commit(prev, nextRes.next, nextRes.tx);
+      const res = cursor.createTx({ type: 'edit', todos: prev.present, id, title: trimmed });
+      return cursor.commit(prev, res.next, res.tx);
     });
     return true;
   };
 
   const toggleTodo = (id: string) => {
     setState((prev) => {
-      const res = createToggleTx(prev.present, id);
-      return commit(prev, res.next, res.tx);
+      const res = cursor.createTx({ type: 'toggle', todos: prev.present, id });
+      return cursor.commit(prev, res.next, res.tx);
     });
   };
 
   const deleteTodo = (id: string) => {
     setState((prev) => {
-      const res = createRemoveTx(prev.present, id);
-      return commit(prev, res.next, res.tx);
+      const res = cursor.createTx({ type: 'remove', todos: prev.present, id });
+      return cursor.commit(prev, res.next, res.tx);
     });
   };
 
   const clearCompleted = () => {
-    const res = createClearCompletedTx(state.present);
-    if (!res.tx) return false;
+    if (!cursor.createTx({ type: 'clear-completed', todos: state.present }).tx) return false;
     setState((prev) => {
-      const nextRes = createClearCompletedTx(prev.present);
-      return commit(prev, nextRes.next, nextRes.tx);
+      const res = cursor.createTx({ type: 'clear-completed', todos: prev.present });
+      return cursor.commit(prev, res.next, res.tx);
     });
     return true;
   };
 
   const clearAll = () => {
-    const res = createClearAllTx(state.present);
-    if (!res.tx) return false;
+    if (!cursor.createTx({ type: 'clear-all', todos: state.present }).tx) return false;
     setState((prev) => {
-      const nextRes = createClearAllTx(prev.present);
-      return commit(prev, nextRes.next, nextRes.tx);
+      const res = cursor.createTx({ type: 'clear-all', todos: prev.present });
+      return cursor.commit(prev, res.next, res.tx);
     });
     return true;
   };
 
-  const undo = () => {
-    if (state.past.length === 0) return false;
-    setState((prev) => undoState(prev));
+  const move = (dir: Dir) => {
+    if (!cursor.MOVES[dir].can(state)) return false;
+    setState((prev) => cursor.step(prev, dir));
     return true;
   };
 
-  const redo = () => {
-    if (state.future.length === 0) return false;
-    setState((prev) => redoState(prev));
-    return true;
-  };
+  const undo = () => move('undo');
+  const redo = () => move('redo');
 
   return {
     todos: state.present,
@@ -133,7 +117,7 @@ export function useTodos() {
     clearAll,
     undo,
     redo,
-    canUndo: state.past.length > 0,
-    canRedo: state.future.length > 0,
+    canUndo: cursor.MOVES.undo.can(state),
+    canRedo: cursor.MOVES.redo.can(state),
   };
 }
