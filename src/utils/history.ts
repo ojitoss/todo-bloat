@@ -1,5 +1,8 @@
 ﻿import type { Todo } from '../types';
 
+// Types & constants
+export type Dir = 'undo' | 'redo';
+export type TxType = Tx['type'];
 export type Tx =
   | { type: 'add'; todo: Todo }
   | { type: 'remove'; todo: Todo; at: number }
@@ -8,14 +11,17 @@ export type Tx =
   | { type: 'clear-all'; prev: Todo[] }
   | { type: 'clear-completed'; items: { todo: Todo; at: number }[] };
 
-export type HistoryState = {
-  past: Tx[];
-  present: Todo[];
-  future: Tx[];
-};
-
+export type TxInput =
+  | { type: 'add'; todos: Todo[]; todo: Todo }
+  | { type: 'remove'; todos: Todo[]; id: string }
+  | { type: 'edit'; todos: Todo[]; id: string; title: string }
+  | { type: 'toggle'; todos: Todo[]; id: string }
+  | { type: 'clear-all'; todos: Todo[] }
+  | { type: 'clear-completed'; todos: Todo[] };
+export type HistoryState = { history: Tx[]; index: number; present: Todo[] };
 export const HISTORY_CAP = 100;
 
+// List helpers
 function insertAt(items: Todo[], index: number, todo: Todo): Todo[] {
   const clamped = Math.max(0, Math.min(index, items.length));
   return [...items.slice(0, clamped), todo, ...items.slice(clamped)];
@@ -27,82 +33,13 @@ function removeById(items: Todo[], id: string): { next: Todo[]; removed: Todo | 
   return { next: [...items.slice(0, index), ...items.slice(index + 1)], removed: items[index], index };
 }
 
-export function applyTx(todos: Todo[], tx: Tx): Todo[] {
-  return apply(todos, tx, 'redo');
-}
-
-export function applyInverseTx(todos: Todo[], tx: Tx): Todo[] {
-  return apply(todos, tx, 'undo');
-}
-
-export function commit(state: HistoryState, next: Todo[], tx: Tx | null): HistoryState {
-  if (!tx || next === state.present) return state;
-  const past = [...state.past, tx];
-  const capped = past.length > HISTORY_CAP ? past.slice(past.length - HISTORY_CAP) : past;
-  return { past: capped, present: next, future: [] };
-}
-
-export function undo(state: HistoryState): HistoryState {
-  const tx = state.past[state.past.length - 1];
-  if (!tx) return state;
-  return {
-    past: state.past.slice(0, -1),
-    present: applyInverseTx(state.present, tx),
-    future: [...state.future, tx],
-  };
-}
-
-export function redo(state: HistoryState): HistoryState {
-  const tx = state.future[state.future.length - 1];
-  if (!tx) return state;
-  return {
-    past: [...state.past, tx],
-    present: applyTx(state.present, tx),
-    future: state.future.slice(0, -1),
-  };
-}
-
-export function createAddTx(todos: Todo[], todo: Todo): { next: Todo[]; tx: Tx } {
-  return createTx({ type: 'add', todos, todo }) as { next: Todo[]; tx: Tx };
-}
-
-export function createRemoveTx(todos: Todo[], id: string): { next: Todo[]; tx: Tx | null } {
-  return createTx({ type: 'remove', todos, id });
-}
-
-export function createEditTx(todos: Todo[], id: string, title: string): { next: Todo[]; tx: Tx | null } {
-  return createTx({ type: 'edit', todos, id, title });
-}
-
-export function createToggleTx(todos: Todo[], id: string): { next: Todo[]; tx: Tx | null } {
-  return createTx({ type: 'toggle', todos, id });
-}
-
-export function createClearAllTx(todos: Todo[]): { next: Todo[]; tx: Tx | null } {
-  return createTx({ type: 'clear-all', todos });
-}
-
-export function createClearCompletedTx(todos: Todo[]): { next: Todo[]; tx: Tx | null } {
-  return createTx({ type: 'clear-completed', todos });
-}
-
-export type Dir = 'undo' | 'redo';
-export type TxType = Tx['type'];
-export type TxInput =
-  | { type: 'add'; todos: Todo[]; todo: Todo }
-  | { type: 'remove'; todos: Todo[]; id: string }
-  | { type: 'edit'; todos: Todo[]; id: string; title: string }
-  | { type: 'toggle'; todos: Todo[]; id: string }
-  | { type: 'clear-all'; todos: Todo[] }
-  | { type: 'clear-completed'; todos: Todo[] };
-export type CursorState = { history: Tx[]; index: number; present: Todo[] };
-
-type CreateHandler<K extends TxType> = (input: Extract<TxInput, { type: K }>) => { next: Todo[]; tx: Tx | null };
+// Dispatch tables: CREATE / APPLY / MOVES
+type CreateHandler<K extends TxType> = (input: Omit<Extract<TxInput, { type: K }>, 'type'>) => { next: Todo[]; tx: Tx | null };
 type CreateMap = { [K in TxType]: CreateHandler<K> };
 type ApplyHandler<K extends TxType> = (todos: Todo[], tx: Extract<Tx, { type: K }>) => Todo[];
 type ApplyMap = { [K in TxType]: ApplyHandler<K> };
 
-const CREATE: CreateMap = {
+export const CREATE: CreateMap = {
   add: ({ todos, todo }) => ({ next: [todo, ...todos], tx: { type: 'add', todo } }),
   remove: ({ todos, id }) => {
     const { next, removed, index } = removeById(todos, id);
@@ -136,7 +73,7 @@ const CREATE: CreateMap = {
   },
 };
 
-const APPLY: Record<Dir, ApplyMap> = {
+export const APPLY: Record<Dir, ApplyMap> = {
   redo: {
     add: (todos, tx) => [tx.todo, ...todos],
     remove: (todos, tx) => todos.filter((t) => t.id !== tx.todo.id),
@@ -163,37 +100,27 @@ const APPLY: Record<Dir, ApplyMap> = {
   },
 };
 
-export const MOVES: Record<Dir, { offset: number; can: (state: CursorState) => boolean }> = {
+export const MOVES: Record<Dir, { offset: number; can: (state: HistoryState) => boolean }> = {
   undo: { offset: 0, can: (s) => s.index >= 0 },
   redo: { offset: 1, can: (s) => s.index < s.history.length - 1 },
 };
 
-export function createTx(input: TxInput): { next: Todo[]; tx: Tx | null } {
-  const handler = CREATE[input.type] as (i: TxInput) => { next: Todo[]; tx: Tx | null };
-  return handler(input);
-}
-
-export function apply(todos: Todo[], tx: Tx, dir: Dir): Todo[] {
-  const handler = APPLY[dir][tx.type] as (t: Todo[], x: Tx) => Todo[];
-  return handler(todos, tx);
-}
-
-function commitCursor(state: CursorState, next: Todo[], tx: Tx | null): CursorState {
+// History transitions — commit a new Tx, then move the cursor with step
+export function commit(state: HistoryState, next: Todo[], tx: Tx | null): HistoryState {
   if (!tx || next === state.present) return state;
   const history = [...state.history.slice(0, state.index + 1), tx];
   const capped = history.length > HISTORY_CAP ? history.slice(history.length - HISTORY_CAP) : history;
   return { history: capped, index: capped.length - 1, present: next };
 }
 
-export function step(state: CursorState, dir: Dir): CursorState {
+export function step(state: HistoryState, dir: Dir): HistoryState {
   const move = MOVES[dir];
   if (!move.can(state)) return state;
   const tx = state.history[state.index + move.offset];
+  const handler = APPLY[dir][tx.type] as (todos: Todo[], tx: Tx) => Todo[];
   return {
     ...state,
     index: state.index + (2 * move.offset - 1), // offset 0 -> -1 (undo), 1 -> +1 (redo)
-    present: apply(state.present, tx, dir),
+    present: handler(state.present, tx),
   };
 }
-
-export const cursor = { MOVES, createTx, apply, commit: commitCursor, step };
