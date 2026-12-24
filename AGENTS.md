@@ -20,7 +20,8 @@
 - After every sub-task, run `npm run lint`, `npm run test`, and `npm run build`, then stop for manual review before continuing.
 - Skip that check/review only for purely mechanical sub-tasks (e.g. installing dependencies) or when explicitly told a sub-task can be skipped.
 - Verify with `npm run lint`, `npm run test`, and `npm run build` before every commit (OpenSpec or not).
-- If only `AGENTS.md` is edited, skip the `npm run` checks and commit immediately.
+- You may create a commit body explaining why the change was made. Before asking me to confirm a commit, show me the proposed commit message and ask whether to use only the message or also the body for that specific commit.
+- If only `AGENTS.md` is edited, skip the `npm run` checks and the manual review step.
 
 ## OpenSpec
 - OpenSpec (`openspec/config.yaml`, schema `spec-driven`). Current specs: `openspec/specs/`; archived changes: `openspec/changes/archive/`.
