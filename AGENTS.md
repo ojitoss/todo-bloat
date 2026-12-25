@@ -22,6 +22,7 @@
 - Verify with `npm run lint`, `npm run test`, and `npm run build` before every commit (OpenSpec or not).
 - You may create a commit body explaining why the change was made. Before asking me to confirm a commit, show me the proposed commit message and ask whether to use only the message or also the body for that specific commit.
 - If only `AGENTS.md` is edited, skip the `npm run` checks and the manual review step.
+- When I ask you to create a version tag for a specific commit, propose the tag name and tag message and ask me to confirm. If I accept, create the annotated tag and push it.
 
 ## OpenSpec
 - OpenSpec (`openspec/config.yaml`, schema `spec-driven`). Current specs: `openspec/specs/`; archived changes: `openspec/changes/archive/`.
