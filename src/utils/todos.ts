@@ -43,3 +43,9 @@ export function makeId() {
   }
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
+
+export function createTodo(title: string): Todo | null {
+  const trimmed = title.trim();
+  if (!trimmed) return null;
+  return { id: makeId(), title: trimmed, completed: false, createdAt: Date.now() };
+}
