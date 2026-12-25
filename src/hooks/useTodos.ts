@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { Todo } from '../types';
 import { commit, CREATE, MOVES, step, type Dir, type HistoryState, type Tx } from '../utils/history';
-import { createTodo, loadTodos, saveTodos } from '../utils/todos';
+import { loadTodos, saveTodos } from '../utils/todos';
 
 type Action =
   | { type: 'add'; title: string }
@@ -11,14 +10,12 @@ type Action =
   | { type: 'clear-all' }
   | { type: 'clear-completed' };
 
-type Result = { next: Todo[]; tx: Tx | null };
+type Result = { next: import('../types').Todo[]; tx: Tx | null };
 
-function resolve(todos: Todo[], action: Action): Result {
+function resolve(todos: import('../types').Todo[], action: Action): Result {
   switch (action.type) {
-    case 'add': {
-      const todo = createTodo(action.title);
-      return todo ? CREATE.add({ todos, todo }) : { next: todos, tx: null };
-    }
+    case 'add':
+      return CREATE.add({ todos, title: action.title });
     case 'edit':
       return CREATE.edit({ todos, id: action.id, title: action.title.trim() });
     case 'toggle':

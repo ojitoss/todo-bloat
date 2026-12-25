@@ -14,17 +14,24 @@ const state = (present: Todo[]): HistoryState => ({ history: [], index: -1, pres
 describe('history transactions', () => {
   it('add undo/redo', () => {
     const s0 = state([t('2', 'old')]);
-    const { next, tx } = CREATE.add({ todos: s0.present, todo: t('1', 'new') });
+    const { next, tx } = CREATE.add({ todos: s0.present, title: 'new' });
     const s1 = commit(s0, next, tx);
-    expect(s1.present.map((x) => x.id)).toEqual(['1', '2']);
+    expect(s1.present.map((x) => x.title)).toEqual(['new', 'old']);
+    expect(tx?.type).toBe('add');
+    if (tx?.type === 'add') {
+      expect(tx.todo.title).toBe('new');
+      expect(tx.todo.completed).toBe(false);
+      expect(typeof tx.todo.id).toBe('string');
+      expect(typeof tx.todo.createdAt).toBe('number');
+    }
     expect(s1.index).toBe(0);
     expect(MOVES.redo.can(s1)).toBe(false);
     const s2 = step(s1, 'undo');
-    expect(s2.present.map((x) => x.id)).toEqual(['2']);
+    expect(s2.present.map((x) => x.title)).toEqual(['old']);
     expect(s2.index).toBe(-1);
     expect(MOVES.undo.can(s2)).toBe(false);
     expect(MOVES.redo.can(s2)).toBe(true);
-    expect(step(s2, 'redo').present.map((x) => x.id)).toEqual(['1', '2']);
+    expect(step(s2, 'redo').present.map((x) => x.title)).toEqual(['new', 'old']);
   });
 
   it('remove undo restores original index', () => {
@@ -71,14 +78,14 @@ describe('history transactions', () => {
 
   it('new action clears redo history', () => {
     const s0 = state([t('1', 'a')]);
-    const a = CREATE.add({ todos: s0.present, todo: t('2', 'b') });
+    const a = CREATE.add({ todos: s0.present, title: 'b' });
     const s1 = commit(s0, a.next, a.tx);
     const s2 = step(s1, 'undo');
     expect(MOVES.redo.can(s2)).toBe(true);
-    const b = CREATE.add({ todos: s2.present, todo: t('3', 'c') });
+    const b = CREATE.add({ todos: s2.present, title: 'c' });
     const s3 = commit(s2, b.next, b.tx);
     expect(MOVES.redo.can(s3)).toBe(false);
-    expect(s3.present.map((x) => x.id)).toEqual(['3', '1']);
+    expect(s3.present.map((x) => x.title)).toEqual(['c', 'a']);
   });
 
   it('no-op transactions do not commit', () => {
@@ -87,6 +94,7 @@ describe('history transactions', () => {
     expect(commit(s0, s0.present, CREATE.remove({ todos: s0.present, id: 'missing' }).tx)).toBe(s0);
     expect(commit(s0, s0.present, CREATE['clear-completed']({ todos: s0.present }).tx)).toBe(s0);
     expect(commit(state([]), [], CREATE['clear-all']({ todos: [] }).tx)).toEqual(state([]));
+    expect(CREATE.add({ todos: s0.present, title: '   ' }).tx).toBeNull();
   });
 
   it('apply is symmetric for clear-completed', () => {

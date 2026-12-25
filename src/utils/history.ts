@@ -1,5 +1,5 @@
 ﻿import type { Todo } from '../types';
-import { insertAt, removeById } from './todos';
+import { createTodo, insertAt, removeById } from './todos';
 
 // Types & constants
 export type Dir = 'undo' | 'redo';
@@ -13,7 +13,7 @@ export type Tx =
   | { type: 'clear-completed'; items: { todo: Todo; at: number }[] };
 
 export type TxInput =
-  | { type: 'add'; todos: Todo[]; todo: Todo }
+  | { type: 'add'; todos: Todo[]; title: string }
   | { type: 'remove'; todos: Todo[]; id: string }
   | { type: 'edit'; todos: Todo[]; id: string; title: string }
   | { type: 'toggle'; todos: Todo[]; id: string }
@@ -29,7 +29,11 @@ type ApplyHandler<K extends TxType> = (todos: Todo[], tx: Extract<Tx, { type: K 
 type ApplyMap = { [K in TxType]: ApplyHandler<K> };
 
 export const CREATE: CreateMap = {
-  add: ({ todos, todo }) => ({ next: [todo, ...todos], tx: { type: 'add', todo } }),
+  add: ({ todos, title }) => {
+    const todo = createTodo(title);
+    if (!todo) return { next: todos, tx: null };
+    return { next: [todo, ...todos], tx: { type: 'add', todo } };
+  },
   remove: ({ todos, id }) => {
     const { next, removed, index } = removeById(todos, id);
     if (!removed) return { next: todos, tx: null };
