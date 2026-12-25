@@ -1,33 +1,20 @@
 import { useEffect, useState } from 'react';
-import { commit, CREATE, MOVES, step, type Dir, type HistoryState, type Tx } from '../utils/history';
+import type { Todo } from '../types';
+import { commit, CREATE, MOVES, step, type Dir, type HistoryState, type Tx, type TxInput, type TxType } from '../utils/history';
 import { loadTodos, saveTodos } from '../utils/todos';
 
-type Action =
-  | { type: 'add'; title: string }
-  | { type: 'edit'; id: string; title: string }
-  | { type: 'toggle'; id: string }
-  | { type: 'remove'; id: string }
-  | { type: 'clear-all' }
-  | { type: 'clear-completed' };
+type Strategy = 'add' | 'edit' | 'cleaner' | 'none';
+const STRATEGY: Record<TxType, Strategy> = {
+  add: 'add',
+  edit: 'edit',
+  toggle: 'none',
+  remove: 'none',
+  'clear-all': 'cleaner',
+  'clear-completed': 'cleaner',
+};
 
-type Result = { next: import('../types').Todo[]; tx: Tx | null };
-
-function resolve(todos: import('../types').Todo[], action: Action): Result {
-  switch (action.type) {
-    case 'add':
-      return CREATE.add({ todos, title: action.title });
-    case 'edit':
-      return CREATE.edit({ todos, id: action.id, title: action.title.trim() });
-    case 'toggle':
-      return CREATE.toggle({ todos, id: action.id });
-    case 'remove':
-      return CREATE.remove({ todos, id: action.id });
-    case 'clear-all':
-      return CREATE['clear-all']({ todos });
-    case 'clear-completed':
-      return CREATE['clear-completed']({ todos });
-  }
-}
+type Input<K extends TxType> = Omit<Extract<TxInput, { type: K }>, 'type' | 'todos'>;
+type Result = { next: Todo[]; tx: Tx | null };
 
 export function useTodos() {
   const [state, setState] = useState<HistoryState>({ history: [], index: -1, present: loadTodos() });
@@ -36,39 +23,32 @@ export function useTodos() {
     saveTodos(state.present);
   }, [state.present]);
 
-  const mutate = (action: Action): boolean => {
-    // Sync return matters for App.tsx (validation / error-clearing).
-    if (action.type === 'add') {
-      if (!action.title.trim()) return false;
-      setState((prev) => {
-        const r = resolve(prev.present, action);
-        return commit(prev, r.next, r.tx);
-      });
-      return true;
-    }
-    if (action.type === 'edit') {
-      const title = action.title.trim();
+  const mutate = <K extends TxType>(type: K, input: Input<K>): boolean => {
+    const strategy = STRATEGY[type];
+    const raw = input as unknown as Record<string, unknown>;
+    const normalized = (type === 'edit' ? { ...raw, title: String(raw.title ?? '').trim() } : input) as Input<K>;
+
+    if (strategy === 'add') {
+      if (!String(raw.title ?? '').trim()) return false;
+    } else if (strategy === 'edit') {
+      const { id, title } = normalized as unknown as { id: string; title: string };
       if (!title) return false;
-      const current = state.present.find((t) => t.id === action.id);
+      const current = state.present.find((t) => t.id === id);
       if (!current) return false;
-      if (current.title === title) return true; // accepted no-op, preserve current contract
-      setState((prev) => {
-        const r = resolve(prev.present, action);
-        return commit(prev, r.next, r.tx);
+      if (current.title === title) return true; // accepted no-op
+    } else if (strategy === 'cleaner') {
+      const probe = (CREATE[type] as (arg: { todos: Todo[] } & Record<string, unknown>) => Result)({
+        todos: state.present,
+        ...(normalized as unknown as Record<string, unknown>),
       });
-      return true;
+      if (!probe.tx) return false;
     }
-    if (action.type === 'clear-all' || action.type === 'clear-completed') {
-      if (!resolve(state.present, action).tx) return false; // sync "nothing to do"
-      setState((prev) => {
-        const r = resolve(prev.present, action);
-        return commit(prev, r.next, r.tx);
-      });
-      return true;
-    }
-    // toggle/remove: dispatch; CREATE returns tx:null for missing ids.
+
     setState((prev) => {
-      const r = resolve(prev.present, action);
+      const r = (CREATE[type] as (arg: { todos: Todo[] } & Record<string, unknown>) => Result)({
+        todos: prev.present,
+        ...(normalized as unknown as Record<string, unknown>),
+      });
       return commit(prev, r.next, r.tx);
     });
     return true;
@@ -82,12 +62,12 @@ export function useTodos() {
 
   return {
     todos: state.present,
-    addTodo: (title: string) => mutate({ type: 'add', title }),
-    updateTodo: (id: string, title: string) => mutate({ type: 'edit', id, title }),
-    toggleTodo: (id: string) => mutate({ type: 'toggle', id }),
-    deleteTodo: (id: string) => mutate({ type: 'remove', id }),
-    clearCompleted: () => mutate({ type: 'clear-completed' }),
-    clearAll: () => mutate({ type: 'clear-all' }),
+    addTodo: (title: string) => mutate('add', { title }),
+    updateTodo: (id: string, title: string) => mutate('edit', { id, title }),
+    toggleTodo: (id: string) => mutate('toggle', { id }),
+    deleteTodo: (id: string) => mutate('remove', { id }),
+    clearCompleted: () => mutate('clear-completed', {}),
+    clearAll: () => mutate('clear-all', {}),
     undo: () => move('undo'),
     redo: () => move('redo'),
     canUndo: MOVES.undo.can(state),
