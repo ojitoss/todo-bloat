@@ -2,13 +2,13 @@
 import { TodoForm } from './components/TodoForm';
 import { TodoList } from './components/TodoList';
 import { useTodos } from './hooks/useTodos';
-import { isTextEntryTarget } from './utils/input';
+import { isTextEntryTarget, matchShortcut } from './utils/input';
 
 const ERROR_EMPTY = "Task can't be empty.";
 type ErrorSource = 'add' | 'edit' | null;
 
 function App() {
-  const { todos, addTodo, updateTodo, toggleTodo, deleteTodo, clearCompleted, clearAll, undo, redo, canUndo, canRedo } = useTodos();
+  const { todos, addTodo, updateTodo, toggleTodo, deleteTodo, clearCompleted, clearAll, move, undo, redo, canUndo, canRedo } = useTodos();
   const [error, setError] = useState<string | null>(null);
   const [errorSource, setErrorSource] = useState<ErrorSource>(null);
   const [newTodoValue, setNewTodoValue] = useState('');
@@ -22,24 +22,19 @@ function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey;
-      if (!mod) return;
-      const key = e.key.toLowerCase();
-      const isUndo = key === 'z' && !e.shiftKey;
-      const isRedo = key === 'y' || (key === 'z' && e.shiftKey);
-      if (!isUndo && !isRedo) return;
-      if (isTextEntryTarget(e.target, newTodoValue.trim().length === 0)) return;
-      if (isUndo && canUndo) {
-        e.preventDefault();
-        if (undo()) clearError();
-      } else if (isRedo && canRedo) {
-        e.preventDefault();
-        if (redo()) clearError();
-      }
+      const action = matchShortcut(e, {
+        'Mod+z': 'undo',
+        'Mod+y': 'redo',
+        'Mod+Shift+z': 'redo',
+      } as const);
+      if (action === null || isTextEntryTarget(e.target, newTodoValue.trim().length === 0)) return;
+
+      e.preventDefault();
+      if (move(action)) clearError();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [canUndo, canRedo, undo, redo, newTodoValue]);
+  }, [move, newTodoValue]);
 
   const handleAdd = (title: string) => {
     const ok = addTodo(title);
