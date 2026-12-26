@@ -1,4 +1,5 @@
 import type { Todo } from '../types';
+import { loadStorage, saveStorage } from './storage';
 
 const STORAGE_KEY = 'todos';
 
@@ -13,28 +14,25 @@ export function removeById(items: Todo[], id: string): { next: Todo[]; removed: 
   return { next: [...items.slice(0, index), ...items.slice(index + 1)], removed: items[index], index };
 }
 
+function parseTodos(value: Todo[]): Todo[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (t): t is Todo =>
+      t &&
+      typeof t === 'object' &&
+      typeof t.id === 'string' &&
+      typeof t.title === 'string' &&
+      typeof t.completed === 'boolean' &&
+      typeof t.createdAt === 'number',
+  );
+}
+
 export function loadTodos(): Todo[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (t): t is Todo =>
-        t &&
-        typeof t === 'object' &&
-        typeof t.id === 'string' &&
-        typeof t.title === 'string' &&
-        typeof t.completed === 'boolean' &&
-        typeof t.createdAt === 'number',
-    );
-  } catch {
-    return [];
-  }
+  return loadStorage(STORAGE_KEY, [], parseTodos);
 }
 
 export function saveTodos(todos: Todo[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+  saveStorage(STORAGE_KEY, todos);
 }
 
 export function makeId() {
