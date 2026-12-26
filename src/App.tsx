@@ -2,22 +2,10 @@
 import { TodoForm } from './components/TodoForm';
 import { TodoList } from './components/TodoList';
 import { useTodos } from './hooks/useTodos';
+import { isTextEntryTarget } from './utils/input';
 
 const ERROR_EMPTY = "Task can't be empty.";
 type ErrorSource = 'add' | 'edit' | null;
-
-function isTextEntryTarget(target: EventTarget | null, newTodoEmpty: boolean) {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  if (target instanceof HTMLTextAreaElement) return true;
-  if (target instanceof HTMLInputElement) {
-    const nonText = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file']);
-    if (nonText.has(target.type)) return false;
-    if (target.id === 'new-todo' && newTodoEmpty) return false;
-    return true;
-  }
-  return false;
-}
 
 function App() {
   const { todos, addTodo, updateTodo, toggleTodo, deleteTodo, clearCompleted, clearAll, undo, redo, canUndo, canRedo } = useTodos();
