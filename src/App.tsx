@@ -1,14 +1,15 @@
 ﻿import { useEffect, useState } from 'react';
 import { TodoForm } from './components/TodoForm';
 import { TodoList } from './components/TodoList';
-import { useTodos } from './hooks/useTodos';
+import { useTodos, type Input } from './hooks/useTodos';
 import { isTextEntryTarget, matchShortcut } from './utils/input';
 
 const ERROR_EMPTY = "Task can't be empty.";
 type ErrorSource = 'add' | 'edit' | null;
+type ErrorTx = 'add' | 'edit';
 
 function App() {
-  const { todos, addTodo, updateTodo, toggleTodo, deleteTodo, clearCompleted, clearAll, move, undo, redo, canUndo, canRedo } = useTodos();
+  const { todos, mutate, toggleTodo, deleteTodo, clearCompleted, clearAll, move, undo, redo, canUndo, canRedo } = useTodos();
   const [error, setError] = useState<string | null>(null);
   const [errorSource, setErrorSource] = useState<ErrorSource>(null);
   const [newTodoValue, setNewTodoValue] = useState('');
@@ -36,22 +37,11 @@ function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [move, newTodoValue]);
 
-  const handleAdd = (title: string) => {
-    const ok = addTodo(title);
+  const handleMutationError = <K extends ErrorTx>(type: K, input: Input<K>) => {
+    const ok = mutate(type, input);
     if (!ok) {
       setError(ERROR_EMPTY);
-      setErrorSource('add');
-      return false;
-    }
-    clearError();
-    return true;
-  };
-
-  const handleUpdate = (id: string, title: string) => {
-    const ok = updateTodo(id, title);
-    if (!ok) {
-      setError(ERROR_EMPTY);
-      setErrorSource('edit');
+      setErrorSource(type);
       return false;
     }
     clearError();
@@ -102,7 +92,7 @@ function App() {
         ) : null}
 
         <TodoForm
-          onAdd={handleAdd}
+          onAdd={(title) => handleMutationError('add', { title })}
           onDraftChange={(value) => {
             setNewTodoValue(value);
             if (error) clearError();
@@ -113,7 +103,7 @@ function App() {
           todos={todos}
           onToggle={(id) => runMutation(() => toggleTodo(id))}
           onDelete={(id) => runMutation(() => deleteTodo(id))}
-          onUpdate={handleUpdate}
+          onUpdate={(id, title) => handleMutationError('edit', { id, title })}
           onEditDraftChange={() => {
             if (error) clearError();
           }}

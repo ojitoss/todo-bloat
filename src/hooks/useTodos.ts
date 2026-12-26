@@ -13,7 +13,7 @@ const STRATEGY: Record<TxType, Strategy> = {
   'clear-completed': 'cleaner',
 };
 
-type Input<K extends TxType> = Omit<Extract<TxInput, { type: K }>, 'type' | 'todos'>;
+export type Input<K extends TxType> = Omit<Extract<TxInput, { type: K }>, 'type' | 'todos'>;
 type Result = { next: Todo[]; tx: Tx | null };
 
 export function useTodos() {
@@ -62,8 +62,7 @@ export function useTodos() {
 
   return {
     todos: state.present,
-    addTodo: (title: string) => mutate('add', { title }),
-    updateTodo: (id: string, title: string) => mutate('edit', { id, title }),
+    mutate,
     toggleTodo: (id: string) => mutate('toggle', { id }),
     deleteTodo: (id: string) => mutate('remove', { id }),
     clearCompleted: () => mutate('clear-completed', {}),
