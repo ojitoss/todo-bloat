@@ -31,16 +31,10 @@ function App() {
       if (isTextEntryTarget(e.target, newTodoValue.trim().length === 0)) return;
       if (isUndo && canUndo) {
         e.preventDefault();
-        if (undo()) {
-          setError(null);
-          setErrorSource(null);
-        }
+        if (undo()) clearError();
       } else if (isRedo && canRedo) {
         e.preventDefault();
-        if (redo()) {
-          setError(null);
-          setErrorSource(null);
-        }
+        if (redo()) clearError();
       }
     };
     window.addEventListener('keydown', onKeyDown);
