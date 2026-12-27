@@ -83,12 +83,33 @@ function App() {
             ))}
           </div>
           <div className="toolbar-group toolbar-group-actions">
-            <button className="btn btn-tool btn-tool-success" type="button" onClick={() => runMutation(clearCompleted)} disabled={completedCount === 0} title="Clear completed tasks">
-              Clear completed
-            </button>
-            <button className="btn btn-tool btn-tool-danger" type="button" onClick={() => runMutation(clearAll)} disabled={todos.length === 0} title="Clear all tasks">
-              Clear all
-            </button>
+            {([
+              {
+                name: 'clear-completed',
+                action: clearCompleted,
+                disabled: completedCount === 0,
+                tone: 'success',
+                title: 'Clear completed tasks',
+              },
+              {
+                name: 'clear-all',
+                action: clearAll,
+                disabled: todos.length === 0,
+                tone: 'danger',
+                title: 'Clear all tasks',
+              },
+            ] as const).map(({ name, action, disabled, tone, title }) => (
+              <button
+                key={name}
+                type="button"
+                className={`btn btn-tool btn-tool-${tone}`}
+                onClick={() => runMutation(action)}
+                disabled={disabled}
+                title={title}
+              >
+                {name}
+              </button>
+            ))}
           </div>
         </div>
 
