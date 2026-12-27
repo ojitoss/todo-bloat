@@ -17,11 +17,11 @@ export type Input<K extends TxType> = Omit<Extract<TxInput, { type: K }>, 'type'
 type Result = { next: Todo[]; tx: Tx | null };
 
 export function useTodos() {
-  const [state, setState] = useState<HistoryState>({ history: [], index: -1, present: loadTodos() });
+  const [history, setHistory] = useState<HistoryState>({ history: [], index: -1, present: loadTodos() });
 
   useEffect(() => {
-    saveTodos(state.present);
-  }, [state.present]);
+    saveTodos(history.present);
+  }, [history.present]);
 
   const mutate = <K extends TxType>(type: K, input: Input<K>): boolean => {
     const strategy = STRATEGY[type];
@@ -33,18 +33,18 @@ export function useTodos() {
     } else if (strategy === 'edit') {
       const { id, title } = normalized as unknown as { id: string; title: string };
       if (!title) return false;
-      const current = state.present.find((t) => t.id === id);
+      const current = history.present.find((t) => t.id === id);
       if (!current) return false;
       if (current.title === title) return true; // accepted no-op
     } else if (strategy === 'cleaner') {
       const probe = (CREATE[type] as (arg: { todos: Todo[] } & Record<string, unknown>) => Result)({
-        todos: state.present,
+        todos: history.present,
         ...(normalized as unknown as Record<string, unknown>),
       });
       if (!probe.tx) return false;
     }
 
-    setState((prev) => {
+    setHistory((prev) => {
       const r = (CREATE[type] as (arg: { todos: Todo[] } & Record<string, unknown>) => Result)({
         todos: prev.present,
         ...(normalized as unknown as Record<string, unknown>),
@@ -55,22 +55,19 @@ export function useTodos() {
   };
 
   const move = (dir: Dir): boolean => {
-    if (!MOVES[dir].can(state)) return false;
-    setState((prev) => step(prev, dir));
+    if (!MOVES[dir].can(history)) return false;
+    setHistory((prev) => step(prev, dir));
     return true;
   };
 
   return {
-    todos: state.present,
+    todos: history.present,
+    history,
     mutate,
     toggleTodo: (id: string) => mutate('toggle', { id }),
     deleteTodo: (id: string) => mutate('remove', { id }),
     clearCompleted: () => mutate('clear-completed', {}),
     clearAll: () => mutate('clear-all', {}),
     move,
-    undo: () => move('undo'),
-    redo: () => move('redo'),
-    canUndo: MOVES.undo.can(state),
-    canRedo: MOVES.redo.can(state),
   };
 }

@@ -2,6 +2,7 @@
 import { TodoForm } from './components/TodoForm';
 import { TodoList } from './components/TodoList';
 import { useTodos, type Input } from './hooks/useTodos';
+import { MOVES, type Dir } from './utils/history';
 import { isTextEntryTarget, matchShortcut } from './utils/input';
 
 const ERROR_EMPTY = "Task can't be empty.";
@@ -9,7 +10,7 @@ type ErrorSource = 'add' | 'edit' | null;
 type ErrorTx = 'add' | 'edit';
 
 function App() {
-  const { todos, mutate, toggleTodo, deleteTodo, clearCompleted, clearAll, move, undo, redo, canUndo, canRedo } = useTodos();
+  const { todos, history, mutate, toggleTodo, deleteTodo, clearCompleted, clearAll, move } = useTodos();
   const [error, setError] = useState<string | null>(null);
   const [errorSource, setErrorSource] = useState<ErrorSource>(null);
   const [newTodoValue, setNewTodoValue] = useState('');
@@ -68,12 +69,18 @@ function App() {
       <section className="panel">
         <div className="toolbar" aria-label="Todo actions">
           <div className="toolbar-group">
-            <button className="btn btn-tool btn-tool-muted" type="button" onClick={() => runMutation(undo)} disabled={!canUndo} title="Undo (Ctrl+Z)">
-              Undo
-            </button>
-            <button className="btn btn-tool btn-tool-muted" type="button" onClick={() => runMutation(redo)} disabled={!canRedo} title="Redo (Ctrl+Y)">
-              Redo
-            </button>
+            {(['undo', 'redo'] as Dir[]).map((dir) => (
+              <button
+                key={dir}
+                type="button"
+                className="btn btn-tool btn-tool-muted"
+                onClick={() => runMutation(() => move(dir))}
+                disabled={!MOVES[dir].can(history)}
+                title={`${dir} (Ctrl+${dir === 'undo' ? 'Z' : 'Y'})`}
+              >
+                {dir}
+              </button>
+            ))}
           </div>
           <div className="toolbar-group toolbar-group-actions">
             <button className="btn btn-tool btn-tool-success" type="button" onClick={() => runMutation(clearCompleted)} disabled={completedCount === 0} title="Clear completed tasks">
