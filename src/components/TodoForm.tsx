@@ -1,11 +1,11 @@
-﻿import type { CreateResult, TxType } from '../utils/history';
+﻿import type { ActionType, CreateResult } from '../utils/actions';
 import type { Input } from '../hooks/useTodos';
 
 type Props = {
   value: string;
   hasError: boolean;
   onDraftChange: (value: string) => void;
-  dispatch: <K extends TxType>(type: K, input: Input<K>) => CreateResult;
+  dispatch: <K extends ActionType>(type: K, input: Input<K>) => CreateResult;
 };
 
 export function TodoForm({ value, hasError, onDraftChange, dispatch }: Props) {

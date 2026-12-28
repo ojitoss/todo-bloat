@@ -1,11 +1,11 @@
-﻿import type { CreateResult, TxType } from '../utils/history';
+﻿import type { ActionType, CreateResult } from '../utils/actions';
 import type { Input } from '../hooks/useTodos';
 import type { Todo } from '../types';
 import { TodoItem } from './TodoItem';
 
 type Props = {
   todos: Todo[];
-  dispatch: <K extends TxType>(type: K, input: Input<K>) => CreateResult;
+  dispatch: <K extends ActionType>(type: K, input: Input<K>) => CreateResult;
   onEditDraftChange: () => void;
   hasEditError: boolean;
 };

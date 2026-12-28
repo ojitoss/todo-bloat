@@ -3,13 +3,13 @@ import { TodoForm } from './components/TodoForm';
 import { TodoList } from './components/TodoList';
 import { Toolbar } from './components/Toolbar';
 import { useTodos, type Input } from './hooks/useTodos';
-import { MOVES, type TxType } from './utils/history';
+import { MOVES, type ActionType } from './utils/actions';
 import { isTextEntryTarget, matchShortcut } from './utils/input';
 
 function App() {
   const { todos, history, mutate, move } = useTodos();
   const [error, setError] = useState<string | null>(null);
-  const [errorSource, setErrorSource] = useState<TxType | null>(null);
+  const [errorSource, setErrorSource] = useState<ActionType | null>(null);
   const [newTodoValue, setNewTodoValue] = useState('');
   const remaining = todos.filter((t) => !t.completed).length;
   const completedCount = todos.length - remaining;
@@ -35,7 +35,7 @@ function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [move, newTodoValue]);
 
-  const dispatch = <K extends TxType>(type: K, input: Input<K>) => {
+  const dispatch = <K extends ActionType>(type: K, input: Input<K>) => {
     const r = mutate(type, input);
     if (typeof r === 'string') {
       setError(r);
