@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { TodoForm } from './components/TodoForm';
 import { TodoList } from './components/TodoList';
+import { Toolbar } from './components/Toolbar';
 import { useTodos, type Input } from './hooks/useTodos';
-import { MOVES, type Dir } from './utils/history';
+import { MOVES } from './utils/history';
 import { isTextEntryTarget, matchShortcut } from './utils/input';
 
 const ERROR_EMPTY = "Task can't be empty.";
@@ -68,22 +69,17 @@ function App() {
 
       <section className="panel">
         <div className="toolbar" aria-label="Todo actions">
-          <div className="toolbar-group">
-            {(['undo', 'redo'] as Dir[]).map((dir) => (
-              <button
-                key={dir}
-                type="button"
-                className="btn btn-tool btn-tool-muted"
-                onClick={() => runMutation(() => move(dir))}
-                disabled={!MOVES[dir].can(history)}
-                title={`${dir} (Ctrl+${dir === 'undo' ? 'Z' : 'Y'})`}
-              >
-                {dir}
-              </button>
-            ))}
-          </div>
-          <div className="toolbar-group toolbar-group-actions">
-            {([
+          <Toolbar
+            tools={[{ name: 'undo' }, { name: 'redo' }]}
+            resolve={(name) => ({
+              disabled: !MOVES[name].can(history),
+              onClick: () => runMutation(() => move(name)),
+              title: `${name} (Ctrl+${name === 'undo' ? 'Z' : 'Y'})`,
+            })}
+          />
+          <Toolbar
+            className="toolbar-group toolbar-group-actions"
+            tools={[
               {
                 name: 'clear-completed',
                 disabled: completedCount === 0,
@@ -96,19 +92,9 @@ function App() {
                 tone: 'danger',
                 title: 'Clear all tasks',
               },
-            ] as const).map(({ name, disabled, tone, title }) => (
-              <button
-                key={name}
-                type="button"
-                className={`btn btn-tool btn-tool-${tone}`}
-                onClick={() => runMutation(() => mutate(name, {}))}
-                disabled={disabled}
-                title={title}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+            ]}
+            resolve={(name) => ({ onClick: () => runMutation(() => mutate(name, {})) })}
+          />
         </div>
 
         {error ? (
