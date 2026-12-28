@@ -9,12 +9,12 @@
 
 ## Project layout
 - Single-package Vite + React + TypeScript app (no workspaces). Entry: `src/main.tsx` -> `src/App.tsx`.
-- Todo state/behavior: `src/hooks/useTodos.ts` (CRUD, bulk clear, undo/redo). Pure history/transaction logic: `src/utils/history.ts` (covered by `test/history.test.ts`). List/storage/id helpers: `src/utils/todos.ts`. UI: `src/components/` (`TodoForm`, `TodoList`, `TodoItem`). Shared type: `src/types.ts`.
-- History uses a cursor model: `HistoryState = { history: Tx[]; index: number; present: Todo[] }` (`index` starts `-1`), with `CREATE`/`APPLY`/`MOVES` tables keyed by `TxType`/`Dir` (`Dir = 'undo'|'redo'`), `MOVES[dir].can` guards, and `step(state, dir)` for undo/redo.
-- `localStorage` key `todos` stores current todos only (undo/redo history is in-memory). `loadTodos` in `src/utils/todos.ts` validates/sanitizes loaded data on read; keep this when changing storage/model code.
+- Todo state/behavior: `src/hooks/useActions.ts` (dispatch, undo/redo, error state) + `src/hooks/useStorage.ts` (generic localStorage-backed state). Pure action/history logic: `src/utils/actions.ts` (covered by `test/actions.test.ts`). Helpers: `src/utils/todos.ts` (todo/id/parsing), `src/utils/storage.ts` (load/save), `src/utils/input.ts` (keyboard). UI: `src/components/` (`TodoForm`, `TodoList`, `TodoItem`, `Toolbar`). Shared type: `src/types.ts`.
+- History uses a cursor model: `HistoryState = { history: Action[]; index: number; present: Todo[] }` (`index` starts `-1`), with `CREATE`/`APPLY`/`MOVES` tables keyed by `ActionType`/`Dir` (`Dir = 'undo'|'redo'`), `MOVES[dir].can` guards, and `step(state, dir)` for undo/redo. `CREATE` returns `{ next, action } | string` (`string` = validation error).
+- `localStorage` key `todos` stores current todos only (undo/redo history is in-memory). `parseTodos` (`src/utils/todos.ts`) validates/sanitizes loaded data; keep this when changing storage/model code.
 
 ## Code style
-- Prefer direct table/object calls (`CREATE.add(...)`, `APPLY[dir][tx.type]`) over thin wrapper helpers so logic stays inferable.
+- Prefer direct table/object calls (`CREATE.add(...)`, `APPLY[dir][action.type]`) over thin wrapper helpers so logic stays inferable.
 
 ## Verify & commits
 - After every sub-task, run `npm run lint`, `npm run test`, and `npm run build`, then stop for manual review before continuing.
