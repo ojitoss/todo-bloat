@@ -1,6 +1,6 @@
 ﻿import { useState } from 'react';
 import type { ActionType, CreateResult } from '../utils/actions';
-import type { Input } from '../hooks/useTodos';
+import type { Input } from '../hooks/useActions';
 import type { Todo } from '../types';
 
 type Props = {

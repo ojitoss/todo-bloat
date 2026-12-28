@@ -1,5 +1,5 @@
 ﻿import type { ActionType, CreateResult } from '../utils/actions';
-import type { Input } from '../hooks/useTodos';
+import type { Input } from '../hooks/useActions';
 
 type Props = {
   value: string;

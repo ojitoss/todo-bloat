@@ -2,22 +2,15 @@
 import { TodoForm } from './components/TodoForm';
 import { TodoList } from './components/TodoList';
 import { Toolbar } from './components/Toolbar';
-import { useTodos, type Input } from './hooks/useTodos';
-import { MOVES, type ActionType } from './utils/actions';
+import { useActions } from './hooks/useActions';
+import { MOVES } from './utils/actions';
 import { isTextEntryTarget, matchShortcut } from './utils/input';
 
 function App() {
-  const { todos, history, mutate, move } = useTodos();
-  const [error, setError] = useState<string | null>(null);
-  const [errorSource, setErrorSource] = useState<ActionType | null>(null);
+  const { todos, history, dispatch, move, error, errorSource, clearError } = useActions();
   const [newTodoValue, setNewTodoValue] = useState('');
   const remaining = todos.filter((t) => !t.completed).length;
   const completedCount = todos.length - remaining;
-
-  const clearError = () => {
-    setError(null);
-    setErrorSource(null);
-  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -29,22 +22,11 @@ function App() {
       if (action === null || isTextEntryTarget(e.target, newTodoValue.trim().length === 0)) return;
 
       e.preventDefault();
-      if (move(action)) clearError();
+      move(action);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [move, newTodoValue]);
-
-  const dispatch = <K extends ActionType>(type: K, input: Input<K>) => {
-    const r = mutate(type, input);
-    if (typeof r === 'string') {
-      setError(r);
-      setErrorSource(type);
-    } else {
-      clearError();
-    }
-    return r;
-  };
 
   return (
     <main className="app">
@@ -64,9 +46,7 @@ function App() {
             tools={[{ name: 'undo' }, { name: 'redo' }]}
             resolve={(name) => ({
               disabled: !MOVES[name].can(history),
-              onClick: () => {
-                if (move(name)) clearError();
-              },
+              onClick: () => { move(name); },
               title: `${name} (Ctrl+${name === 'undo' ? 'Z' : 'Y'})`,
             })}
           />
