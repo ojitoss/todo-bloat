@@ -28,21 +28,29 @@ export function useTodos() {
     const raw = input as unknown as Record<string, unknown>;
     const normalized = (type === 'edit' ? { ...raw, title: String(raw.title ?? '').trim() } : input) as Input<K>;
 
-    if (strategy === 'add') {
-      if (!String(raw.title ?? '').trim()) return false;
-    } else if (strategy === 'edit') {
-      const { id, title } = normalized as unknown as { id: string; title: string };
-      if (!title) return false;
-      const current = history.present.find((t) => t.id === id);
-      if (!current) return false;
-      if (current.title === title) return true; // accepted no-op
-    } else if (strategy === 'cleaner') {
-      const probe = (CREATE[type] as (arg: { todos: Todo[] } & Record<string, unknown>) => Result)({
-        todos: history.present,
-        ...(normalized as unknown as Record<string, unknown>),
-      });
-      if (!probe.tx) return false;
-    }
+    const gate: Record<Strategy, () => boolean | void> = {
+      add: () => {
+        if (!String(raw.title ?? '').trim()) return false;
+      },
+      edit: () => {
+        const { id, title } = normalized as unknown as { id: string; title: string };
+        if (!title) return false;
+        const current = history.present.find((t) => t.id === id);
+        if (!current) return false;
+        if (current.title === title) return true;
+      },
+      cleaner: () => {
+        const probe = (CREATE[type] as (arg: { todos: Todo[] } & Record<string, unknown>) => Result)({
+          todos: history.present,
+          ...(normalized as unknown as Record<string, unknown>),
+        });
+        if (!probe.tx) return false;
+      },
+      none: () => {},
+    };
+
+    const decision = gate[strategy]();
+    if (decision === false || decision === true) return decision;
 
     setHistory((prev) => {
       const r = (CREATE[type] as (arg: { todos: Todo[] } & Record<string, unknown>) => Result)({
