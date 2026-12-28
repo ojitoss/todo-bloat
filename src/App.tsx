@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TodoForm } from './components/TodoForm';
 import { TodoList } from './components/TodoList';
 import { useTodos, type Input } from './hooks/useTodos';
@@ -10,7 +10,7 @@ type ErrorSource = 'add' | 'edit' | null;
 type ErrorTx = 'add' | 'edit';
 
 function App() {
-  const { todos, history, mutate, toggleTodo, deleteTodo, clearCompleted, clearAll, move } = useTodos();
+  const { todos, history, mutate, toggleTodo, deleteTodo, move } = useTodos();
   const [error, setError] = useState<string | null>(null);
   const [errorSource, setErrorSource] = useState<ErrorSource>(null);
   const [newTodoValue, setNewTodoValue] = useState('');
@@ -86,24 +86,22 @@ function App() {
             {([
               {
                 name: 'clear-completed',
-                action: clearCompleted,
                 disabled: completedCount === 0,
                 tone: 'success',
                 title: 'Clear completed tasks',
               },
               {
                 name: 'clear-all',
-                action: clearAll,
                 disabled: todos.length === 0,
                 tone: 'danger',
                 title: 'Clear all tasks',
               },
-            ] as const).map(({ name, action, disabled, tone, title }) => (
+            ] as const).map(({ name, disabled, tone, title }) => (
               <button
                 key={name}
                 type="button"
                 className={`btn btn-tool btn-tool-${tone}`}
-                onClick={() => runMutation(action)}
+                onClick={() => runMutation(() => mutate(name, {}))}
                 disabled={disabled}
                 title={title}
               >

@@ -66,8 +66,6 @@ export function useTodos() {
     mutate,
     toggleTodo: (id: string) => mutate('toggle', { id }),
     deleteTodo: (id: string) => mutate('remove', { id }),
-    clearCompleted: () => mutate('clear-completed', {}),
-    clearAll: () => mutate('clear-all', {}),
     move,
   };
 }
