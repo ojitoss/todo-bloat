@@ -1,7 +1,6 @@
-import type { Todo } from '../types';
-import { loadStorage, saveStorage } from './storage';
+﻿import type { Todo } from '../types';
 
-const STORAGE_KEY = 'todos';
+export const STORAGE_KEY = 'todos';
 
 export function insertAt(items: Todo[], index: number, todo: Todo): Todo[] {
   const clamped = Math.max(0, Math.min(index, items.length));
@@ -14,7 +13,7 @@ export function removeById(items: Todo[], id: string): { next: Todo[]; removed: 
   return { next: [...items.slice(0, index), ...items.slice(index + 1)], removed: items[index], index };
 }
 
-function parseTodos(value: Todo[]): Todo[] {
+export function parseTodos(value: Todo[]): Todo[] {
   if (!Array.isArray(value)) return [];
   return value.filter(
     (t): t is Todo =>
@@ -25,14 +24,6 @@ function parseTodos(value: Todo[]): Todo[] {
       typeof t.completed === 'boolean' &&
       typeof t.createdAt === 'number',
   );
-}
-
-export function loadTodos(): Todo[] {
-  return loadStorage(STORAGE_KEY, [], parseTodos);
-}
-
-export function saveTodos(todos: Todo[]): void {
-  saveStorage(STORAGE_KEY, todos);
 }
 
 export function makeId() {

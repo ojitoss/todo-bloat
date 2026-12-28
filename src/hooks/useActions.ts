@@ -1,18 +1,20 @@
 ﻿import { useEffect, useState } from 'react';
 import type { Todo } from '../types';
 import { commit, CREATE, MOVES, step, type ActionInput, type ActionType, type CreateResult, type Dir, type HistoryState } from '../utils/actions';
-import { loadTodos, saveTodos } from '../utils/todos';
+import { useStorage } from './useStorage';
+import { parseTodos, STORAGE_KEY } from '../utils/todos';
 
 export type Input<K extends ActionType> = Omit<Extract<ActionInput, { type: K }>, 'type' | 'todos'>;
 
 export function useActions() {
-  const [history, setHistory] = useState<HistoryState>({ history: [], index: -1, present: loadTodos() });
+  const [todos, setTodos] = useStorage<Todo[]>(STORAGE_KEY, [], parseTodos);
+  const [history, setHistory] = useState<HistoryState>({ history: [], index: -1, present: todos });
   const [error, setError] = useState<string | null>(null);
   const [errorSource, setErrorSource] = useState<ActionType | null>(null);
 
   useEffect(() => {
-    saveTodos(history.present);
-  }, [history.present]);
+    setTodos(history.present);
+  }, [history.present, setTodos]);
 
   const clearError = () => {
     setError(null);
