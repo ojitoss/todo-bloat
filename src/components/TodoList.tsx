@@ -1,16 +1,16 @@
-﻿import type { Todo } from '../types';
+﻿import type { CreateResult, TxType } from '../utils/history';
+import type { Input } from '../hooks/useTodos';
+import type { Todo } from '../types';
 import { TodoItem } from './TodoItem';
 
 type Props = {
   todos: Todo[];
-  onToggle: (id: string) => void;
-  onDelete: (id: string) => void;
-  onUpdate: (id: string, title: string) => boolean;
+  dispatch: <K extends TxType>(type: K, input: Input<K>) => CreateResult;
   onEditDraftChange: () => void;
   hasEditError: boolean;
 };
 
-export function TodoList({ todos, onToggle, onDelete, onUpdate, onEditDraftChange, hasEditError }: Props) {
+export function TodoList({ todos, dispatch, onEditDraftChange, hasEditError }: Props) {
   if (todos.length === 0) {
     return <p className="empty">No todos yet. Add one above.</p>;
   }
@@ -21,9 +21,7 @@ export function TodoList({ todos, onToggle, onDelete, onUpdate, onEditDraftChang
         <TodoItem
           key={todo.id}
           todo={todo}
-          onToggle={onToggle}
-          onDelete={onDelete}
-          onUpdate={onUpdate}
+          dispatch={dispatch}
           onEditDraftChange={onEditDraftChange}
           hasEditError={hasEditError}
         />

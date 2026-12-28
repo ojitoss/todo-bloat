@@ -1,23 +1,22 @@
 ﻿import { useState } from 'react';
+import type { CreateResult, TxType } from '../utils/history';
+import type { Input } from '../hooks/useTodos';
 import type { Todo } from '../types';
 
 type Props = {
   todo: Todo;
-  onToggle: (id: string) => void;
-  onDelete: (id: string) => void;
-  onUpdate: (id: string, title: string) => boolean;
+  dispatch: <K extends TxType>(type: K, input: Input<K>) => CreateResult;
   onEditDraftChange: () => void;
   hasEditError: boolean;
 };
 
-export function TodoItem({ todo, onToggle, onDelete, onUpdate, onEditDraftChange, hasEditError }: Props) {
+export function TodoItem({ todo, dispatch, onEditDraftChange, hasEditError }: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(todo.title);
 
   const save = () => {
-    if (onUpdate(todo.id, draft)) {
-      setEditing(false);
-    }
+    const r = dispatch('edit', { id: todo.id, title: draft });
+    if (typeof r !== 'string') setEditing(false);
   };
 
   const cancel = () => {
@@ -32,7 +31,7 @@ export function TodoItem({ todo, onToggle, onDelete, onUpdate, onEditDraftChange
         <input
           type="checkbox"
           checked={todo.completed}
-          onChange={() => onToggle(todo.id)}
+          onChange={() => { dispatch('toggle', { id: todo.id }); }}
           aria-label={`Mark ${todo.title} as ${todo.completed ? 'not completed' : 'completed'}`}
         />
         <span className="check-ui" aria-hidden="true" />
@@ -84,7 +83,7 @@ export function TodoItem({ todo, onToggle, onDelete, onUpdate, onEditDraftChange
             <button
               className="btn btn-ghost danger"
               type="button"
-              onClick={() => onDelete(todo.id)}
+              onClick={() => { dispatch('remove', { id: todo.id }); }}
             >
               Delete
             </button>

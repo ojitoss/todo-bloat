@@ -1,20 +1,18 @@
-﻿import { useState } from 'react';
+﻿import type { CreateResult, TxType } from '../utils/history';
+import type { Input } from '../hooks/useTodos';
 
 type Props = {
-  onAdd: (title: string) => boolean;
-  onDraftChange: (value: string) => void;
+  value: string;
   hasError: boolean;
+  onDraftChange: (value: string) => void;
+  dispatch: <K extends TxType>(type: K, input: Input<K>) => CreateResult;
 };
 
-export function TodoForm({ onAdd, onDraftChange, hasError }: Props) {
-  const [title, setTitle] = useState('');
-
+export function TodoForm({ value, hasError, onDraftChange, dispatch }: Props) {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (onAdd(title)) {
-      setTitle('');
-      onDraftChange('');
-    }
+    const r = dispatch('add', { title: value });
+    if (typeof r !== 'string') onDraftChange('');
   };
 
   return (
@@ -25,9 +23,8 @@ export function TodoForm({ onAdd, onDraftChange, hasError }: Props) {
       <input
         id="new-todo"
         className={`input ${hasError ? 'input-error' : ''}`}
-        value={title}
+        value={value}
         onChange={(e) => {
-          setTitle(e.target.value);
           onDraftChange(e.target.value);
         }}
         placeholder="Add a task..."

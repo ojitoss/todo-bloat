@@ -23,7 +23,8 @@ export type HistoryState = { history: Tx[]; index: number; present: Todo[] };
 export const HISTORY_CAP = 100;
 
 // Dispatch tables: CREATE / APPLY / MOVES
-type CreateHandler<K extends TxType> = (input: Omit<Extract<TxInput, { type: K }>, 'type'>) => { next: Todo[]; tx: Tx | null };
+export type CreateResult = { next: Todo[]; tx: Tx | null } | string;
+type CreateHandler<K extends TxType> = (input: Omit<Extract<TxInput, { type: K }>, 'type'>) => CreateResult;
 type CreateMap = { [K in TxType]: CreateHandler<K> };
 type ApplyHandler<K extends TxType> = (todos: Todo[], tx: Extract<Tx, { type: K }>) => Todo[];
 type ApplyMap = { [K in TxType]: ApplyHandler<K> };
@@ -31,7 +32,7 @@ type ApplyMap = { [K in TxType]: ApplyHandler<K> };
 export const CREATE: CreateMap = {
   add: ({ todos, title }) => {
     const todo = createTodo(title);
-    if (!todo) return { next: todos, tx: null };
+    if (!todo) return "Task can't be empty.";
     return { next: [todo, ...todos], tx: { type: 'add', todo } };
   },
   remove: ({ todos, id }) => {
@@ -41,7 +42,9 @@ export const CREATE: CreateMap = {
   },
   edit: ({ todos, id, title }) => {
     const prev = todos.find((t) => t.id === id);
-    if (!prev || prev.title === title) return { next: todos, tx: null };
+    if (!prev) return 'Todo not found.';
+    if (!title) return "Task can't be empty.";
+    if (prev.title === title) return { next: todos, tx: null };
     return {
       next: todos.map((t) => (t.id === id ? { ...t, title } : t)),
       tx: { type: 'edit', id, before: prev.title, after: title },

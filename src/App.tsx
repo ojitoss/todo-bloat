@@ -1,19 +1,15 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { TodoForm } from './components/TodoForm';
 import { TodoList } from './components/TodoList';
 import { Toolbar } from './components/Toolbar';
 import { useTodos, type Input } from './hooks/useTodos';
-import { MOVES } from './utils/history';
+import { MOVES, type TxType } from './utils/history';
 import { isTextEntryTarget, matchShortcut } from './utils/input';
 
-const ERROR_EMPTY = "Task can't be empty.";
-type ErrorSource = 'add' | 'edit' | null;
-type ErrorTx = 'add' | 'edit';
-
 function App() {
-  const { todos, history, mutate, toggleTodo, deleteTodo, move } = useTodos();
+  const { todos, history, mutate, move } = useTodos();
   const [error, setError] = useState<string | null>(null);
-  const [errorSource, setErrorSource] = useState<ErrorSource>(null);
+  const [errorSource, setErrorSource] = useState<TxType | null>(null);
   const [newTodoValue, setNewTodoValue] = useState('');
   const remaining = todos.filter((t) => !t.completed).length;
   const completedCount = todos.length - remaining;
@@ -39,20 +35,15 @@ function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [move, newTodoValue]);
 
-  const handleMutationError = <K extends ErrorTx>(type: K, input: Input<K>) => {
-    const ok = mutate(type, input);
-    if (!ok) {
-      setError(ERROR_EMPTY);
+  const dispatch = <K extends TxType>(type: K, input: Input<K>) => {
+    const r = mutate(type, input);
+    if (typeof r === 'string') {
+      setError(r);
       setErrorSource(type);
-      return false;
+    } else {
+      clearError();
     }
-    clearError();
-    return true;
-  };
-
-  const runMutation = (fn: () => boolean | void) => {
-    const result = fn();
-    if (result !== false) clearError();
+    return r;
   };
 
   return (
@@ -63,7 +54,7 @@ function App() {
         <p className="subtle">
           {todos.length === 0
             ? 'A clean slate.'
-            : `${remaining} remaining · ${todos.length} total`}
+            : `${remaining} remaining / ${todos.length} total`}
         </p>
       </header>
 
@@ -73,7 +64,9 @@ function App() {
             tools={[{ name: 'undo' }, { name: 'redo' }]}
             resolve={(name) => ({
               disabled: !MOVES[name].can(history),
-              onClick: () => runMutation(() => move(name)),
+              onClick: () => {
+                if (move(name)) clearError();
+              },
               title: `${name} (Ctrl+${name === 'undo' ? 'Z' : 'Y'})`,
             })}
           />
@@ -93,7 +86,7 @@ function App() {
                 title: 'Clear all tasks',
               },
             ]}
-            resolve={(name) => ({ onClick: () => runMutation(() => mutate(name, {})) })}
+            resolve={(name) => ({ onClick: () => { dispatch(name, {} as never); } })}
           />
         </div>
 
@@ -104,18 +97,17 @@ function App() {
         ) : null}
 
         <TodoForm
-          onAdd={(title) => handleMutationError('add', { title })}
+          value={newTodoValue}
+          hasError={errorSource === 'add'}
           onDraftChange={(value) => {
             setNewTodoValue(value);
             if (error) clearError();
           }}
-          hasError={errorSource === 'add'}
+          dispatch={dispatch}
         />
         <TodoList
           todos={todos}
-          onToggle={(id) => runMutation(() => toggleTodo(id))}
-          onDelete={(id) => runMutation(() => deleteTodo(id))}
-          onUpdate={(id, title) => handleMutationError('edit', { id, title })}
+          dispatch={dispatch}
           onEditDraftChange={() => {
             if (error) clearError();
           }}
