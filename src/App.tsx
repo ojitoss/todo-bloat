@@ -69,16 +69,17 @@ function App() {
                 name: 'Clear completed',
                 disabled: completedCount === 0,
                 tone: 'success',
-                title: 'Clear completed tasks',
               },
               {
                 name: 'Clear all',
                 disabled: todos.length === 0,
                 tone: 'danger',
-                title: 'Clear all tasks',
               },
             ]}
-            resolve={(name) => ({ onClick: () => { dispatch(name, {} as never); } })}
+            resolve={(name) => ({
+              onClick: () => { dispatch(name, {} as never); },
+              title: `${name} tasks`,
+            })}
           />
         </div>
 
