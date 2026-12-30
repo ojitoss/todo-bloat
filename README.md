@@ -26,6 +26,16 @@ Left to its defaults, an AI agent tends to write imperative, branch-heavy code a
 - **One home for rules:** validation, no-op guards, and error messages live inside `CREATE` handlers returning `{ next, action } | string`, not split across strategy gates and UI conditionals.
 - **Data and selectors over plumbing:** declarative `Toolbar` configs, keyboard binding tables, and fine-grained Zustand selectors replace repeated JSX, modifier-key conditionals, and callback prop drilling.
 
+## Why I built the case-study skill
+
+Recording these refactors started by hand. I turned it into a custom skill ([record-design-override](.agents/skills/record-design-override/SKILL.md)), backed by a rule in `AGENTS.md`, because building that skill is itself part of how I learn to use AI in my workflow:
+
+- **Reflect on my own design choices:** overriding an agent in chat is easy to forget. Writing down its proposal, my alternative, and why mine is better forces me to articulate and review my own architectural reasoning instead of letting the fix scroll by.
+- **Encode habits into workflows:** repeating "don't forget to write this down" in prompts is brittle. Turning that habit into a skill with explicit triggers and instructions lets me practice defining a workflow once and having the agent carry it out consistently.
+- **Learn how to steer agents over time:** skills, descriptions, and `AGENTS.md` rules shape how an agent behaves on future tasks, not just on the current diff. Building and refining this skill teaches me how to direct agents at the process level, not only at the code level.
+
+The section below is both a record of those decisions and the output of practicing that workflow.
+
 ## Case studies: changing the AI's proposal
 
 These are real refactors from this repository's history (short commit hashes are included where already committed on `main`). Each shows what the agent proposed first, why I changed it, and what replaced it.
