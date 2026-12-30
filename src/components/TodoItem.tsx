@@ -9,12 +9,12 @@ type Props = {
 export function TodoItem({ todo }: Props) {
   const dispatch = useActionsStore((s) => s.dispatch);
   const clearError = useActionsStore((s) => s.clearError);
-  const hasEditError = useActionsStore((s) => s.errorSource === 'edit');
+  const hasEditError = useActionsStore((s) => s.errorSource === 'Edit');
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(todo.title);
 
   const save = () => {
-    const r = dispatch('edit', { id: todo.id, title: draft });
+    const r = dispatch('Edit', { id: todo.id, title: draft });
     if (typeof r !== 'string') setEditing(false);
   };
 
@@ -30,7 +30,7 @@ export function TodoItem({ todo }: Props) {
         <input
           type="checkbox"
           checked={todo.completed}
-          onChange={() => { dispatch('toggle', { id: todo.id }); }}
+          onChange={() => { dispatch('Toggle', { id: todo.id }); }}
           aria-label={`Mark ${todo.title} as ${todo.completed ? 'not completed' : 'completed'}`}
         />
         <span className="check-ui" aria-hidden="true" />
@@ -82,7 +82,7 @@ export function TodoItem({ todo }: Props) {
             <button
               className="btn btn-ghost danger"
               type="button"
-              onClick={() => { dispatch('remove', { id: todo.id }); }}
+              onClick={() => { dispatch('Remove', { id: todo.id }); }}
             >
               Delete
             </button>

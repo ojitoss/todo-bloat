@@ -8,11 +8,11 @@ type Props = {
 export function TodoForm({ value, onDraftChange }: Props) {
   const dispatch = useActionsStore((s) => s.dispatch);
   const clearError = useActionsStore((s) => s.clearError);
-  const hasError = useActionsStore((s) => s.errorSource === 'add');
+  const hasError = useActionsStore((s) => s.errorSource === 'Add');
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const r = dispatch('add', { title: value });
+    const r = dispatch('Add', { title: value });
     if (typeof r !== 'string') onDraftChange('');
   };
 

@@ -29,7 +29,7 @@ export const useActionsStore = create<TodoStore>((set, get) => ({
 
   dispatch: (type, input) => {
     const raw = input as unknown as Record<string, unknown>;
-    const payload = (type === 'edit'
+    const payload = (type === 'Edit'
       ? { ...raw, title: String(raw.title ?? '').trim() }
       : raw) as { todos: Todo[] } & Record<string, unknown>;
     const run = (todos: Todo[]) =>

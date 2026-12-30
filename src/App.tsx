@@ -27,9 +27,9 @@ function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const action = matchShortcut(e, {
-        'Mod+z': 'undo',
-        'Mod+y': 'redo',
-        'Mod+Shift+z': 'redo',
+        'Mod+z': 'Undo',
+        'Mod+y': 'Redo',
+        'Mod+Shift+z': 'Redo',
       } as const);
       if (action === null || isTextEntryTarget(e.target, newTodoValue.trim().length === 0)) return;
 
@@ -55,24 +55,24 @@ function App() {
       <section className="panel">
         <div className="toolbar" aria-label="Todo actions">
           <Toolbar
-            tools={[{ name: 'undo' }, { name: 'redo' }]}
+            tools={[{ name: 'Undo' }, { name: 'Redo' }]}
             resolve={(name) => ({
               disabled: !MOVES[name].can(history),
               onClick: () => { move(name); },
-              title: `${name} (Ctrl+${name === 'undo' ? 'Z' : 'Y'})`,
+              title: `${name} (Ctrl+${name === 'Undo' ? 'Z' : 'Y'})`,
             })}
           />
           <Toolbar
             className="toolbar-group toolbar-group-actions"
             tools={[
               {
-                name: 'clear-completed',
+                name: 'Clear completed',
                 disabled: completedCount === 0,
                 tone: 'success',
                 title: 'Clear completed tasks',
               },
               {
-                name: 'clear-all',
+                name: 'Clear all',
                 disabled: todos.length === 0,
                 tone: 'danger',
                 title: 'Clear all tasks',

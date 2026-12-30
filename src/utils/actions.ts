@@ -2,23 +2,23 @@
 import { createTodo, insertAt, removeById } from './todos';
 
 // Types & constants
-export type Dir = 'undo' | 'redo';
+export type Dir = 'Undo' | 'Redo';
 export type ActionType = Action['type'];
 export type Action =
-  | { type: 'add'; todo: Todo }
-  | { type: 'remove'; todo: Todo; at: number }
-  | { type: 'edit'; id: string; before: string; after: string }
-  | { type: 'toggle'; id: string }
-  | { type: 'clear-all'; prev: Todo[] }
-  | { type: 'clear-completed'; items: { todo: Todo; at: number }[] };
+  | { type: 'Add'; todo: Todo }
+  | { type: 'Remove'; todo: Todo; at: number }
+  | { type: 'Edit'; id: string; before: string; after: string }
+  | { type: 'Toggle'; id: string }
+  | { type: 'Clear all'; prev: Todo[] }
+  | { type: 'Clear completed'; items: { todo: Todo; at: number }[] };
 
 export type ActionInput =
-  | { type: 'add'; todos: Todo[]; title: string }
-  | { type: 'remove'; todos: Todo[]; id: string }
-  | { type: 'edit'; todos: Todo[]; id: string; title: string }
-  | { type: 'toggle'; todos: Todo[]; id: string }
-  | { type: 'clear-all'; todos: Todo[] }
-  | { type: 'clear-completed'; todos: Todo[] };
+  | { type: 'Add'; todos: Todo[]; title: string }
+  | { type: 'Remove'; todos: Todo[]; id: string }
+  | { type: 'Edit'; todos: Todo[]; id: string; title: string }
+  | { type: 'Toggle'; todos: Todo[]; id: string }
+  | { type: 'Clear all'; todos: Todo[] }
+  | { type: 'Clear completed'; todos: Todo[] };
 export type HistoryState = { history: Action[]; index: number; present: Todo[] };
 export const HISTORY_CAP = 100;
 
@@ -30,61 +30,61 @@ type ApplyHandler<K extends ActionType> = (todos: Todo[], action: Extract<Action
 type ApplyMap = { [K in ActionType]: ApplyHandler<K> };
 
 export const CREATE: CreateMap = {
-  add: ({ todos, title }) => {
+  Add: ({ todos, title }) => {
     const todo = createTodo(title);
     if (!todo) return "Task can't be empty.";
-    return { next: [todo, ...todos], action: { type: 'add', todo } };
+    return { next: [todo, ...todos], action: { type: 'Add', todo } };
   },
-  remove: ({ todos, id }) => {
+  Remove: ({ todos, id }) => {
     const { next, removed, index } = removeById(todos, id);
     if (!removed) return { next: todos, action: null };
-    return { next, action: { type: 'remove', todo: removed, at: index } };
+    return { next, action: { type: 'Remove', todo: removed, at: index } };
   },
-  edit: ({ todos, id, title }) => {
+  Edit: ({ todos, id, title }) => {
     const prev = todos.find((t) => t.id === id);
     if (!prev) return 'Todo not found.';
     if (!title) return "Task can't be empty.";
     if (prev.title === title) return { next: todos, action: null };
     return {
       next: todos.map((t) => (t.id === id ? { ...t, title } : t)),
-      action: { type: 'edit', id, before: prev.title, after: title },
+      action: { type: 'Edit', id, before: prev.title, after: title },
     };
   },
-  toggle: ({ todos, id }) => {
+  Toggle: ({ todos, id }) => {
     const prev = todos.find((t) => t.id === id);
     if (!prev) return { next: todos, action: null };
     return {
       next: todos.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)),
-      action: { type: 'toggle', id },
+      action: { type: 'Toggle', id },
     };
   },
-  'clear-all': ({ todos }) => {
+  'Clear all': ({ todos }) => {
     if (todos.length === 0) return { next: todos, action: null };
-    return { next: [], action: { type: 'clear-all', prev: todos } };
+    return { next: [], action: { type: 'Clear all', prev: todos } };
   },
-  'clear-completed': ({ todos }) => {
+  'Clear completed': ({ todos }) => {
     const items = todos.map((todo, at) => ({ todo, at })).filter((x) => x.todo.completed);
     if (items.length === 0) return { next: todos, action: null };
-    return { next: todos.filter((t) => !t.completed), action: { type: 'clear-completed', items } };
+    return { next: todos.filter((t) => !t.completed), action: { type: 'Clear completed', items } };
   },
 };
 
 export const APPLY: Record<Dir, ApplyMap> = {
-  redo: {
-    add: (todos, action) => [action.todo, ...todos],
-    remove: (todos, action) => todos.filter((t) => t.id !== action.todo.id),
-    edit: (todos, action) => todos.map((t) => (t.id === action.id ? { ...t, title: action.after } : t)),
-    toggle: (todos, action) => todos.map((t) => (t.id === action.id ? { ...t, completed: !t.completed } : t)),
-    'clear-all': () => [],
-    'clear-completed': (todos) => todos.filter((t) => !t.completed),
+  Redo: {
+    Add: (todos, action) => [action.todo, ...todos],
+    Remove: (todos, action) => todos.filter((t) => t.id !== action.todo.id),
+    Edit: (todos, action) => todos.map((t) => (t.id === action.id ? { ...t, title: action.after } : t)),
+    Toggle: (todos, action) => todos.map((t) => (t.id === action.id ? { ...t, completed: !t.completed } : t)),
+    'Clear all': () => [],
+    'Clear completed': (todos) => todos.filter((t) => !t.completed),
   },
-  undo: {
-    add: (todos, action) => todos.filter((t) => t.id !== action.todo.id),
-    remove: (todos, action) => insertAt(todos, action.at, action.todo),
-    edit: (todos, action) => todos.map((t) => (t.id === action.id ? { ...t, title: action.before } : t)),
-    toggle: (todos, action) => todos.map((t) => (t.id === action.id ? { ...t, completed: !t.completed } : t)),
-    'clear-all': (_todos, action) => action.prev,
-    'clear-completed': (todos, action) => {
+  Undo: {
+    Add: (todos, action) => todos.filter((t) => t.id !== action.todo.id),
+    Remove: (todos, action) => insertAt(todos, action.at, action.todo),
+    Edit: (todos, action) => todos.map((t) => (t.id === action.id ? { ...t, title: action.before } : t)),
+    Toggle: (todos, action) => todos.map((t) => (t.id === action.id ? { ...t, completed: !t.completed } : t)),
+    'Clear all': (_todos, action) => action.prev,
+    'Clear completed': (todos, action) => {
       const next = [...todos];
       const sorted = [...action.items].sort((a, b) => a.at - b.at);
       for (const item of sorted) {
@@ -97,8 +97,8 @@ export const APPLY: Record<Dir, ApplyMap> = {
 };
 
 export const MOVES: Record<Dir, { offset: number; can: (state: HistoryState) => boolean }> = {
-  undo: { offset: 0, can: (s) => s.index >= 0 },
-  redo: { offset: 1, can: (s) => s.index < s.history.length - 1 },
+  Undo: { offset: 0, can: (s) => s.index >= 0 },
+  Redo: { offset: 1, can: (s) => s.index < s.history.length - 1 },
 };
 
 // History transitions - commit a new action, then move the cursor with step
