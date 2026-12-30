@@ -1,16 +1,15 @@
 ﻿import { useState } from 'react';
-import type { ActionType, CreateResult } from '../utils/actions';
-import type { Input } from '../hooks/useActions';
+import { useActionsStore } from '../store/useActionsStore';
 import type { Todo } from '../types';
 
 type Props = {
   todo: Todo;
-  dispatch: <K extends ActionType>(type: K, input: Input<K>) => CreateResult;
-  onEditDraftChange: () => void;
-  hasEditError: boolean;
 };
 
-export function TodoItem({ todo, dispatch, onEditDraftChange, hasEditError }: Props) {
+export function TodoItem({ todo }: Props) {
+  const dispatch = useActionsStore((s) => s.dispatch);
+  const clearError = useActionsStore((s) => s.clearError);
+  const hasEditError = useActionsStore((s) => s.errorSource === 'edit');
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(todo.title);
 
@@ -22,7 +21,7 @@ export function TodoItem({ todo, dispatch, onEditDraftChange, hasEditError }: Pr
   const cancel = () => {
     setDraft(todo.title);
     setEditing(false);
-    onEditDraftChange();
+    clearError();
   };
 
   return (
@@ -43,7 +42,7 @@ export function TodoItem({ todo, dispatch, onEditDraftChange, hasEditError }: Pr
           value={draft}
           onChange={(e) => {
             setDraft(e.target.value);
-            onEditDraftChange();
+            clearError();
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') save();

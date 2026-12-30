@@ -1,14 +1,15 @@
-﻿import type { ActionType, CreateResult } from '../utils/actions';
-import type { Input } from '../hooks/useActions';
+﻿import { useActionsStore } from '../store/useActionsStore';
 
 type Props = {
   value: string;
-  hasError: boolean;
   onDraftChange: (value: string) => void;
-  dispatch: <K extends ActionType>(type: K, input: Input<K>) => CreateResult;
 };
 
-export function TodoForm({ value, hasError, onDraftChange, dispatch }: Props) {
+export function TodoForm({ value, onDraftChange }: Props) {
+  const dispatch = useActionsStore((s) => s.dispatch);
+  const clearError = useActionsStore((s) => s.clearError);
+  const hasError = useActionsStore((s) => s.errorSource === 'add');
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const r = dispatch('add', { title: value });
@@ -26,6 +27,7 @@ export function TodoForm({ value, hasError, onDraftChange, dispatch }: Props) {
         value={value}
         onChange={(e) => {
           onDraftChange(e.target.value);
+          clearError();
         }}
         placeholder="Add a task..."
         autoComplete="off"

@@ -9,7 +9,7 @@
 
 ## Project layout
 - Single-package Vite + React + TypeScript app (no workspaces). Entry: `src/main.tsx` -> `src/App.tsx`.
-- Todo state/behavior: `src/hooks/useActions.ts` (dispatch, undo/redo, error state) + `src/hooks/useStorage.ts` (generic localStorage-backed state). Pure action/history logic: `src/utils/actions.ts` (covered by `test/actions.test.ts`). Helpers: `src/utils/todos.ts` (todo/id/parsing), `src/utils/storage.ts` (load/save), `src/utils/input.ts` (keyboard). UI: `src/components/` (`TodoForm`, `TodoList`, `TodoItem`, `Toolbar`). Shared type: `src/types.ts`.
+- Todo state/behavior: `src/store/useActionsStore.ts` (Zustand store: dispatch, undo/redo, error state) + `src/hooks/useStorage.ts` (bridged `history.present` persistence via `loadStorage`/`saveStorage`). Pure action/history logic: `src/utils/actions.ts` (covered by `test/actions.test.ts`). Helpers: `src/utils/todos.ts` (todo/id/parsing), `src/utils/storage.ts` (load/save), `src/utils/input.ts` (keyboard). UI: `src/components/` (`TodoForm`, `TodoList`, `TodoItem`, `Toolbar`). Shared type: `src/types.ts`.
 - History uses a cursor model: `HistoryState = { history: Action[]; index: number; present: Todo[] }` (`index` starts `-1`), with `CREATE`/`APPLY`/`MOVES` tables keyed by `ActionType`/`Dir` (`Dir = 'undo'|'redo'`), `MOVES[dir].can` guards, and `step(state, dir)` for undo/redo. `CREATE` returns `{ next, action } | string` (`string` = validation error).
 - `localStorage` key `todos` stores current todos only (undo/redo history is in-memory). `parseTodos` (`src/utils/todos.ts`) validates/sanitizes loaded data; keep this when changing storage/model code.
 

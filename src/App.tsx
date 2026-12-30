@@ -2,15 +2,27 @@
 import { TodoForm } from './components/TodoForm';
 import { TodoList } from './components/TodoList';
 import { Toolbar } from './components/Toolbar';
-import { useActions } from './hooks/useActions';
+import { useStorage } from './hooks/useStorage';
+import { useActionsStore } from './store/useActionsStore';
 import { MOVES } from './utils/actions';
+import type { Todo } from './types';
 import { isTextEntryTarget, matchShortcut } from './utils/input';
+import { parseTodos, STORAGE_KEY } from './utils/todos';
 
 function App() {
-  const { todos, history, dispatch, move, error, errorSource, clearError } = useActions();
+  const history = useActionsStore((s) => s.history);
+  const dispatch = useActionsStore((s) => s.dispatch);
+  const move = useActionsStore((s) => s.move);
+  const error = useActionsStore((s) => s.error);
   const [newTodoValue, setNewTodoValue] = useState('');
+  const todos = history.present;
   const remaining = todos.filter((t) => !t.completed).length;
   const completedCount = todos.length - remaining;
+  const [, setTodos] = useStorage<Todo[]>(STORAGE_KEY, [], parseTodos);
+
+  useEffect(() => {
+    setTodos(history.present);
+  }, [history.present, setTodos]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -76,23 +88,8 @@ function App() {
           </div>
         ) : null}
 
-        <TodoForm
-          value={newTodoValue}
-          hasError={errorSource === 'add'}
-          onDraftChange={(value) => {
-            setNewTodoValue(value);
-            if (error) clearError();
-          }}
-          dispatch={dispatch}
-        />
-        <TodoList
-          todos={todos}
-          dispatch={dispatch}
-          onEditDraftChange={() => {
-            if (error) clearError();
-          }}
-          hasEditError={errorSource === 'edit'}
-        />
+        <TodoForm value={newTodoValue} onDraftChange={setNewTodoValue} />
+        <TodoList />
       </section>
     </main>
   );
