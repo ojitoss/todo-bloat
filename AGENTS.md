@@ -16,6 +16,10 @@
 ## Code style
 - Prefer direct table/object calls (`CREATE.add(...)`, `APPLY[dir][action.type]`) over thin wrapper helpers so logic stays inferable.
 
+## Case study log
+- Use the `record-design-override` skill when the user overrides your proposed architecture/API before implementation or requests a design-driven refactor of AI-written structure (skip mechanical renames, formatting, and string tweaks).
+- Capture agreed overrides promptly; write the README entry under `## Case studies: changing the AI's proposal` after implementation is verified and before committing.
+
 ## Verify & commits
 - After every sub-task, run `npm run lint`, `npm run test`, and `npm run build`, then stop for manual review before continuing.
 - Skip that check/review only for purely mechanical sub-tasks (e.g. installing dependencies) or when explicitly told a sub-task can be skipped.

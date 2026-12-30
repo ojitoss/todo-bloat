@@ -28,7 +28,7 @@ Left to its defaults, an AI agent tends to write imperative, branch-heavy code a
 
 ## Case studies: changing the AI's proposal
 
-These are real refactors from this repository's history (short commit hashes refer to commits on `main`). Each shows what the agent proposed first, why I changed it, and what replaced it.
+These are real refactors from this repository's history (short commit hashes are included where already committed on `main`). Each shows what the agent proposed first, why I changed it, and what replaced it.
 
 ### Undo/redo: from two stacks and switches to a cursor and tables
 
