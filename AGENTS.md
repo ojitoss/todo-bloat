@@ -34,9 +34,11 @@
 
 ## Git (OpenSpec automation)
 - For an OpenSpec change, create/switch to branch `<change-name>` and make commits there. Commit only. NEVER push.
-- Spec finished: `feat(openspec/<change-name>): set the spec`.
-- Task finished: one big commit `feat(<change-name>/1): <task-desc>` bundling all sub-tasks (no `.y` numbering).
-- Archive: `feat(<change-name>): archive it`.
+- Spec finished: `spec(<change-name>): spec it`.
+- Archive: `spec(<change-name>): archive it`.
+- During implementation, do not use `feat(<change-name>/1): ...`. Use normal conventional commits scoped to the section/area changed (e.g. `feat(store): ...`, `refactor(ui): ...`, `fix(utils): ...`).
+- After every subtask is done (e.g. 1.1, then 1.2), run the required checks, stop for manual review, and show the proposed commit message; ask whether to use message only or message + body. Commit only after I confirm, then continue to the next subtask.
+- Do not make a separate commit for small updates/tweaks/follow-ups to in-progress work; fold them into the next subtask commit.
 - After archive is committed, try merging `<change-name>` into `main`; if merge succeeds, delete the `<change-name>` branch.
 - Non-OpenSpec refactors: `refactor(...)`/`feat(...)` commits on `main`.
 - `AGENTS.md`-only changes: `docs: update AGENTS.md` with a commit body describing why the changes were made.
